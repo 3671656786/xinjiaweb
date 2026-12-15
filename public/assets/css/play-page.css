@@ -6,11 +6,12 @@
    ============================================================ */
 
 .pp-page {
-  min-height: 100dvh;
+  height: 100dvh; /* 固定视口高度：滚动交给 .pp-log，避免 body 无限增高导致滚不动 */
+  min-height: 0;
   display: flex;
   flex-direction: column;
   background: var(--c-canvas);
-  overflow-x: hidden;
+  overflow: hidden;
 }
 
 /* ---------- 顶栏 ---------- */

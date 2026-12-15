@@ -524,31 +524,30 @@ app.get('/api/download', function (req, res) {
   let url;
   try { url = new URL(raw); } catch (_) { return res.status(400).type('text').send('URL 无效'); }
   if (url.protocol !== 'https:') return res.status(400).type('text').send('仅允许 HTTPS');
-  const allow = ['github.com', 'www.github.com', 'objects.githubusercontent.com', 'gh-proxy.com', 'api.github.com'];
+  const allow = ['github.com', 'www.github.com', 'objects.githubusercontent.com',
+    'release-assets.githubusercontent.com', 'gh-proxy.com', 'api.github.com'];
   if (allow.indexOf(url.hostname.toLowerCase()) === -1) return res.status(403).type('text').send('不允许的下载域名');
-  const upstream = https.get(url, { headers: { 'User-Agent': 'xinjiaweb-download-proxy/1.0' } }, function (up) {
-    if (up.statusCode >= 300 && up.statusCode < 400 && up.headers.location) {
-      // 跟随一次重定向（GitHub 资源常跳到 objects.githubusercontent.com）
-      let next;
-      try { next = new URL(up.headers.location, url); } catch (_) { return res.status(502).type('text').send('重定向无效'); }
-      up.resume();
-      if (allow.indexOf(next.hostname.toLowerCase()) === -1) return res.status(403).type('text').send('重定向域名不受信任');
-      return https.get(next, { headers: { 'User-Agent': 'xinjiaweb-download-proxy/1.0' } }, function (up2) {
-        ['content-type', 'content-length', 'content-disposition', 'etag', 'last-modified'].forEach(function (h) {
-          if (up2.headers[h]) res.setHeader(h, up2.headers[h]);
-        });
-        res.status(up2.statusCode || 200);
-        up2.pipe(res);
-      }).on('error', function () { if (!res.headersSent) res.status(502).type('text').send('下载失败'); });
-    }
-    ['content-type', 'content-length', 'content-disposition', 'etag', 'last-modified'].forEach(function (h) {
-      if (up.headers[h]) res.setHeader(h, up.headers[h]);
+  // 跟随最多 5 次重定向（GitHub release → release-assets.githubusercontent.com）
+  function fetchUrl(target, hops) {
+    if (hops > 5) return res.status(502).type('text').send('重定向次数过多');
+    const req = https.get(target, { headers: { 'User-Agent': 'xinjiaweb-download-proxy/1.0' } }, function (up) {
+      if (up.statusCode >= 300 && up.statusCode < 400 && up.headers.location) {
+        let next;
+        try { next = new URL(up.headers.location, target); } catch (_) { up.resume(); return res.status(502).type('text').send('重定向无效'); }
+        up.resume();
+        if (allow.indexOf(next.hostname.toLowerCase()) === -1) return res.status(403).type('text').send('重定向域名不受信任');
+        return fetchUrl(next, hops + 1);
+      }
+      ['content-type', 'content-length', 'content-disposition', 'etag', 'last-modified'].forEach(function (h) {
+        if (up.headers[h]) res.setHeader(h, up.headers[h]);
+      });
+      res.status(up.statusCode || 200);
+      up.pipe(res);
     });
-    res.status(up.statusCode || 200);
-    up.pipe(res);
-  });
-  upstream.setTimeout(60000, function () { upstream.destroy(new Error('timeout')); });
-  upstream.on('error', function () { if (!res.headersSent) res.status(502).type('text').send('下载失败'); });
+    req.setTimeout(60000, function () { req.destroy(new Error('timeout')); });
+    req.on('error', function () { if (!res.headersSent) res.status(502).type('text').send('下载失败'); });
+  }
+  fetchUrl(url, 0);
 });
 
 // 授权备案：清单 + 编号校验（数据源为 sandbox/LICENSE）

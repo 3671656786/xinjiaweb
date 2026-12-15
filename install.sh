@@ -129,4 +129,9 @@ else
   log "已启动，PID: $!"
 fi
 
-log "部署完成。管理: ./onekey.sh  面板: /panel.html"
+# 6. 注册系统命令 xinjia（root + Linux）
+if [ "$(uname -s)" = "Linux" ] && [ "$(id -u)" = "0" ] && [ -f scripts/register-cli.sh ]; then
+  bash scripts/register-cli.sh "$DIR" || log "系统命令注册失败（可稍后 sudo bash scripts/register-cli.sh 手动注册）"
+fi
+
+log "部署完成。管理: xinjia status | ./onekey.sh  面板: /panel.html"

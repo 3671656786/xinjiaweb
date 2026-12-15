@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="no-js">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="星甲娱乐个人数据控制台：按设备码查看与修改自己的云端存档和本地数据。">
+  <title>数据控制台 · 星甲娱乐</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/play-page.css">
+  <link rel="stylesheet" href="assets/css/console-page.css">
+  <script src="assets/js/console-page.js" defer></script>
+</head>
+<body class="pp-page">
+  <a class="skip-link" href="#cc-main">跳到控制台</a>
+
+  <header class="pp-header">
+    <a class="pp-back" href="index.html" aria-label="返回星甲娱乐官网首页">
+      <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>
+      <span>返回官网</span>
+    </a>
+    <h1 class="pp-title">我的数据控制台</h1>
+    <a class="pp-version" href="play.html">去体验</a>
+  </header>
+
+  <main class="pp-main" id="cc-main">
+    <section class="cc-intro" role="note">
+      <strong>只管理你自己的数据</strong>
+      <p>本页按<b>设备码</b>隔离：读取和修改的都只是你自己浏览器与云端（服务器）里的数据，与其他用户完全分开，和自动上传使用同一套设备码逻辑。</p>
+      <p class="cc-device">当前设备码 <code id="cc-device">—</code></p>
+    </section>
+
+    <section class="pp-save" aria-labelledby="cc-cloud-title">
+      <div class="pp-save-head">
+        <span class="pp-bar-title" id="cc-cloud-title">云端存档</span>
+        <span class="pp-usage" id="cc-usage" role="status">—</span>
+      </div>
+      <div class="pp-actions">
+        <button type="button" class="pp-btn" id="cc-refresh">刷新</button>
+        <button type="button" class="pp-btn" id="cc-download">下载加密存档</button>
+        <button type="button" class="pp-btn" id="cc-sync" aria-pressed="true">自动上传：开</button>
+        <button type="button" class="pp-btn" id="cc-import">导入存档</button>
+      </div>
+      <input type="file" id="cc-file" accept="application/json,.json" class="sr-only">
+      <p class="pp-status" id="cc-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="pp-save" aria-labelledby="cc-edit-title">
+      <div class="pp-save-head"><span class="pp-bar-title" id="cc-edit-title">修改我的玩法数据</span></div>
+      <p class="cc-hint">填写数值后保存，只写入当前设备码对应的云端存档，并同步到本机。</p>
+      <div class="cc-fields">
+        <label class="cc-field">金币 <input type="number" id="cc-gold" min="0" step="1" inputmode="numeric"></label>
+        <label class="cc-field">星羽 <input type="number" id="cc-feather" min="0" step="1" inputmode="numeric"></label>
+        <label class="cc-field">星核 <input type="number" id="cc-core" min="0" step="1" inputmode="numeric"></label>
+      </div>
+      <div class="pp-actions cc-save-row">
+        <button type="button" class="pp-btn" id="cc-save">保存到我的存档</button>
+      </div>
+    </section>
+
+    <section class="pp-save" aria-labelledby="cc-danger-title">
+      <div class="pp-save-head"><span class="pp-bar-title" id="cc-danger-title">清理我的数据</span></div>
+      <div class="pp-actions">
+        <button type="button" class="pp-btn" id="cc-del-coins">删除金币</button>
+        <button type="button" class="pp-btn" id="cc-del-bag">删除背包</button>
+        <button type="button" class="pp-btn" id="cc-del-stocks">删除股票</button>
+        <button type="button" class="pp-btn" id="cc-del-all">删除全部</button>
+      </div>
+    </section>
+
+    <aside class="pp-rules" role="note">
+      <strong>数据与隔离说明</strong>
+      <ul>
+        <li>设备码保存在你的浏览器本地；换设备时用同一设备码即可操作同一份云端存档。</li>
+        <li>自动上传开关与体验页共用：关闭后聊天进度不再写回云端，你仍可手动保存。</li>
+        <li>导出的 JSON 由服务端加密，只有本站服务端能解开；改动文件内容会导致导入被拒绝。</li>
+        <li>云端存档 48 小时内有聊天 / 上传 / 下载 / 删除等互动就会续期，无互动才清理。</li>
+      </ul>
+    </aside>
+  </main>
+</body>
+</html>

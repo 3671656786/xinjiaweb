@@ -1,0 +1,14 @@
+/* 数据控制台补充样式（复用 play-page.css 的 pp-* 基础） */
+.cc-intro { padding: 14px 16px; border: 1px solid var(--c-primary-200); border-left: 4px solid var(--c-primary-600); border-radius: 12px; background: var(--c-primary-50); font: 400 13px/21px var(--font-sans); color: var(--c-ink-700); }
+.cc-intro strong { display: block; margin-bottom: 4px; color: var(--c-primary-800); font-size: 14px; }
+.cc-intro p { margin: 4px 0 0; }
+.cc-intro b { color: var(--c-primary-800); }
+.cc-device { margin-top: 8px; }
+.cc-device code { padding: 2px 6px; border-radius: 4px; background: var(--c-surface); font: 500 11px/1.6 var(--font-mono); }
+.cc-hint { margin: 0 0 10px; color: var(--c-ink-500); font: 400 12px/1.6 var(--font-sans); }
+.cc-fields { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.cc-field { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 1px solid var(--c-line-strong); border-radius: 10px; font: 500 13px/1.4 var(--font-sans); color: var(--c-ink-700); }
+.cc-field input { flex: 1 1 auto; min-width: 0; height: 40px; border: 0; background: transparent; color: var(--c-ink-900); font: 500 15px/1.4 var(--font-mono); text-align: right; }
+.cc-field input:focus-visible { outline: 2px solid var(--c-primary-600); outline-offset: 2px; }
+.cc-save-row { grid-template-columns: 1fr; margin-top: 10px; }
+@media (min-width: 768px) { .cc-fields { grid-template-columns: repeat(3, 1fr); } }

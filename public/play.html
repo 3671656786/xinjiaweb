@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="no-js">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="星甲娱乐插件在线体验：像在 QQ 群一样发指令，数据保存在你的浏览器，支持存档下载与跨设备继续。">
+  <title>在线体验 · 星甲娱乐</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/play-page.css">
+  <script src="assets/js/play-page.js" defer></script>
+</head>
+<body class="pp-page">
+  <a class="skip-link" href="#pp-main">跳到体验区</a>
+
+  <header class="pp-header">
+    <a class="pp-back" href="index.html" aria-label="返回星甲娱乐官网首页">
+      <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>
+      <span>返回官网</span>
+    </a>
+    <h1 class="pp-title">星甲娱乐 · 在线体验</h1>
+    <a class="pp-version" href="console.html">数据控制台</a>
+    <span class="pp-version" id="pp-version" data-play-version>v3.3.24</span>
+  </header>
+
+  <main class="pp-main" id="pp-main">
+    <section class="pp-card" aria-labelledby="pp-title-chat">
+      <div class="pp-tabs-wrap">
+        <div class="pp-tabs" id="pp-tabs" role="tablist" aria-label="对话列表"></div>
+        <button type="button" class="pp-new" id="pp-new" aria-label="新建对话">
+          <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          <span>新建</span>
+        </button>
+      </div>
+      <div class="pp-bar">
+        <span class="pp-bar-title" id="pp-title-chat">和 QQ 群里一样，发条指令试试</span>
+        <span class="pp-hint" id="pp-hint">最多 10 个对话 · 指令请带「星甲」前缀</span>
+      </div>
+
+      <div class="pp-log-wrap">
+        <ol class="pp-log" id="pp-log" aria-live="polite" aria-relevant="additions">
+          <li class="pp-msg pp-msg--sys"><span class="pp-bubble">输入「星甲菜单」开始体验，点回复里的蓝色按钮也能直接发指令。</span></li>
+        </ol>
+      </div>
+      <div id="pp-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+      <form class="pp-form" id="pp-form">
+        <label class="sr-only" for="pp-input">输入指令</label>
+        <input class="pp-input" id="pp-input" name="text" type="text" maxlength="200"
+               autocomplete="off" enterkeyhint="send" placeholder="星甲菜单" required>
+        <button class="pp-send" type="submit" id="pp-send">发送</button>
+      </form>
+    </section>
+
+    <section class="pp-save" aria-labelledby="pp-save-title">
+      <div class="pp-save-head">
+        <span class="pp-code" id="pp-save-title">设备码 <code id="pp-device">—</code></span>
+        <span class="pp-usage" id="pp-usage" role="status">服务器存档：—</span>
+      </div>
+      <div class="pp-actions">
+        <button type="button" class="pp-btn" id="pp-download">下载存档</button>
+        <button type="button" class="pp-btn" id="pp-upload">上传存档</button>
+        <button type="button" class="pp-btn" id="pp-sync" aria-pressed="false">开启同步</button>
+        <button type="button" class="pp-btn" id="pp-delete">删除服务器数据</button>
+      </div>
+      <input type="file" id="pp-file" accept="application/json,.json" class="sr-only">
+      <p class="pp-status" id="pp-save-status" role="status" aria-live="polite" aria-atomic="true"></p>
+    </section>
+
+    <aside class="pp-rules" role="note">
+      <strong>存档规则（请留意）</strong>
+      <ul>
+        <li>浏览器本地存档<b>永久保留</b>，只要不清理浏览器数据就能一直游玩。</li>
+        <li>服务器存档按<b>设备码</b>保存，同一码可在另一台设备继续；<b>48 小时内无任何互动即自动删除</b>——聊天、上传、下载、清除文件都算互动。</li>
+        <li>每设备上限 <b>1MB</b>，超出后可删除部分或全部数据再继续。</li>
+        <li><b>自动上传默认开启</b>；上传自定义文件后会自动关闭，需手动点「开启同步」重开。</li>
+      </ul>
+    </aside>
+  </main>
+</body>
+</html>

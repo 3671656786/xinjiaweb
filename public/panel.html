@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="no-js">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <title>管理面板 · 星甲娱乐</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/panel.css">
+  <script src="assets/js/panel.js" defer></script>
+</head>
+<body class="pl-body">
+  <a class="skip-link" href="#pl-main">跳到主内容</a>
+
+  <!-- 登录 -->
+  <div class="pl-login-wrap" id="pl-login">
+    <form class="pl-login" id="pl-login-form">
+      <h1>管理面板</h1>
+      <p>请输入 .env 中配置的 ADMIN_PASSWORD</p>
+      <label class="sr-only" for="pl-pwd">管理密码</label>
+      <input type="password" id="pl-pwd" autocomplete="current-password" placeholder="管理密码" required>
+      <button type="submit" class="btn btn--primary">登录</button>
+      <p class="pl-msg" id="pl-login-msg" role="alert"></p>
+      <a href="index.html">返回官网</a>
+    </form>
+  </div>
+
+  <!-- 主体 -->
+  <div class="pl-shell" id="pl-shell" hidden>
+    <header class="pl-header">
+      <h1>星甲娱乐 · 管理面板</h1>
+      <div class="pl-header-actions">
+        <a href="index.html">查看官网</a>
+        <button type="button" id="pl-logout">退出登录</button>
+      </div>
+    </header>
+
+    <main class="pl-main" id="pl-main">
+      <!-- 概览 -->
+      <section class="pl-card">
+        <h2>站点概览</h2>
+        <div class="pl-stats" id="pl-stats">
+          <div class="pl-stat"><span>总访问</span><strong id="pl-visits">—</strong></div>
+          <div class="pl-stat"><span>独立 IP</span><strong id="pl-uniq">—</strong></div>
+          <div class="pl-stat"><span>今日访问</span><strong id="pl-today">—</strong></div>
+          <div class="pl-stat"><span>官网版本</span><strong id="pl-ver">—</strong></div>
+        </div>
+      </section>
+
+      <!-- 文件总大小 -->
+      <section class="pl-card">
+        <div class="pl-card-head"><h2>服务器实时文件数据总大小</h2><button type="button" id="pl-size-refresh" class="btn btn--secondary btn--sm">刷新</button></div>
+        <div class="pl-total"><span>合计</span><strong id="pl-total-size">—</strong><span id="pl-total-files">—</span></div>
+        <ul class="pl-size-list" id="pl-size-list"></ul>
+      </section>
+
+      <!-- 更新 -->
+      <section class="pl-card">
+        <h2>网站源码自动更新</h2>
+        <p class="pl-hint">从 GitHub 拉取源码，只覆盖代码文件，绝不覆盖数据（.env / .cache / sandbox / node_modules）。</p>
+        <div class="pl-row">
+          <label>更新源
+            <select id="pl-source">
+              <option value="token">GitHub Token（直连）</option>
+              <option value="proxy">gh-proxy.com 代理</option>
+            </select>
+          </label>
+          <button type="button" class="btn btn--secondary" id="pl-check">检查更新</button>
+          <button type="button" class="btn btn--primary" id="pl-pull">立即更新</button>
+          <button type="button" class="btn btn--secondary" id="pl-fill">补全缺失文件</button>
+          <button type="button" class="btn btn--secondary" id="pl-rollback">回滚</button>
+        </div>
+        <pre class="pl-output" id="pl-output">点击「检查更新」查看结果…</pre>
+      </section>
+
+      <!-- 插件版本 -->
+      <section class="pl-card">
+        <div class="pl-card-head"><h2>插件版本（GitHub Releases）</h2><button type="button" class="btn btn--secondary btn--sm" id="pl-plugin-refresh">刷新版本</button></div>
+        <div class="pl-plugin" id="pl-plugin">
+          <p class="pl-hint">点击刷新拉取仓库最新版本与更新公告。</p>
+        </div>
+      </section>
+
+      <!-- 访问 IP -->
+      <section class="pl-card">
+        <h2>访客 IP 统计（真实 IP，兼容 Nginx 反代）</h2>
+        <ul class="pl-ip-list" id="pl-ip-list"></ul>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

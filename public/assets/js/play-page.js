@@ -1,0 +1,573 @@
+/* ============================================================
+   星甲娱乐 · 独立在线体验页（play.html）
+   ------------------------------------------------------------
+   与首页体验区共用后端接口和 localStorage key（同一设备进度互通），
+   但 DOM id / class 独立（pp-*），不依赖 main.js，互不干扰。
+   CSP：无内联脚本，全部同源 fetch。
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var KEY = 'xjyl_play_state_v1';
+  var DEV_KEY = 'xjyl_device_id_v1';
+  var SYNC_KEY = 'xjyl_auto_sync_v1';
+  var SESS_KEY = 'xjyl_pp_sessions_v1';
+  var ACTIVE_KEY = 'xjyl_pp_active_v1';
+  var MAX_TABS = 10;
+  var LIMIT = 5 * 1024 * 1024; // 上下文上限 5MB（服务端同步）
+
+  var form = document.getElementById('pp-form');
+  if (!form) return;
+  var input = document.getElementById('pp-input');
+  var sendBtn = document.getElementById('pp-send');
+  var log = document.getElementById('pp-log');
+  var statusEl = document.getElementById('pp-status');
+  var saveStatus = document.getElementById('pp-save-status');
+  var usageEl = document.getElementById('pp-usage');
+  var codeEl = document.getElementById('pp-device');
+  var fileEl = document.getElementById('pp-file');
+  var syncBtn = document.getElementById('pp-sync');
+  var versionEl = document.getElementById('pp-version');
+  var deviceId = '';
+  var busy = false;
+  var statusTimer = null;
+  var sessions = [];
+  var activeId = '';
+
+  /* ---------- 工具 ---------- */
+  function escapeHtml(text) {
+    return String(text == null ? '' : text).replace(/[&<>"']/g, function (ch) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+    });
+  }
+  function firstLine(text, max) {
+    var s = String(text == null ? '' : text).trim().split(/\r?\n/)[0] || '';
+    return s.length > max ? s.slice(0, max) + '…' : s;
+  }
+  function announce(message) {
+    if (!statusEl) return;
+    window.clearTimeout(statusTimer);
+    statusEl.textContent = '';
+    statusTimer = window.setTimeout(function () { statusEl.textContent = message; }, 30);
+  }
+  function saveAnnounce(msg) {
+    if (!saveStatus) return;
+    var state;
+    if (msg.indexOf('已过期') !== -1 || msg.indexOf('MB') !== -1) state = 'warn';
+    else if (msg.indexOf('存档已下载') !== -1 || msg.indexOf('已上传并恢复') !== -1 ||
+             msg.indexOf('同步已开启') !== -1 || msg.indexOf('已从服务器恢复') !== -1 ||
+             msg.indexOf('已删除：') === 0) state = 'ok';
+    else if (msg.indexOf('没有找到服务器存档') !== -1 || msg.indexOf('上传失败：') === 0 ||
+             msg.indexOf('删除失败：') === 0 || msg.indexOf('范围无效') === 0) state = 'bad';
+    else state = 'info';
+    saveStatus.textContent = msg;
+    saveStatus.setAttribute('data-state', state);
+  }
+  function fmtBytes(n) {
+    if (n < 1024) return n + ' B';
+    if (n < LIMIT) return (n / 1024).toFixed(1) + ' KB';
+    return (n / LIMIT).toFixed(2) + ' MB';
+  }
+
+  /* ---------- 本地状态（永久） ---------- */
+  function current() {
+    for (var i = 0; i < sessions.length; i++) if (sessions[i].id === activeId) return sessions[i];
+    return null;
+  }
+  // 10 个对话合计不得超过 5MB；超限时裁掉最旧会话的消息，不破坏当前游戏数据
+  function persistSessions() {
+    var payload = JSON.stringify(sessions);
+    if (payload.length * 2 > LIMIT) {
+      for (var i = 0; i < sessions.length && payload.length * 2 > LIMIT; i++) {
+        var s = sessions[i];
+        if (s === current()) continue; // 当前对话优先保留
+        if (s.messages && s.messages.length > 10) {
+          s.messages = s.messages.slice(-10);
+          payload = JSON.stringify(sessions);
+        }
+      }
+    }
+    try { localStorage.setItem(SESS_KEY, payload); }
+    catch (_) {
+      // 仍超限时只保留当前对话的精简记录，绝不静默丢失玩法数据
+      var keep = current();
+      if (keep) {
+        try { localStorage.setItem(SESS_KEY, JSON.stringify([keep])); }
+        catch (__) {}
+      }
+      sessions = keep ? [keep] : sessions;
+      activeId = keep ? keep.id : activeId;
+    }
+  }
+  function persistActive() {
+    try { localStorage.setItem(ACTIVE_KEY, activeId); } catch (_) {}
+  }
+  // 每个对话独立持有 state 与 messages；兼容旧的单对话存档
+  function readState() {
+    var s = current();
+    if (s) return s.state || {};
+    try {
+      var o = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (o && o.state && typeof o.savedAt === 'number') return o.state;
+    } catch (_) {}
+    return {};
+  }
+  function writeState(state) {
+    var s = current();
+    if (s) { s.state = state; persistSessions(); return; }
+    try { localStorage.setItem(KEY, JSON.stringify({ savedAt: Date.now(), state: state })); } catch (_) {}
+  }
+  function getDeviceId() {
+    try {
+      var id = localStorage.getItem(DEV_KEY);
+      if (id && /^[A-Za-z0-9_-]{8,64}$/.test(id)) return id;
+      id = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 14);
+      localStorage.setItem(DEV_KEY, id);
+      return id;
+    } catch (_) {
+      return 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 14);
+    }
+  }
+  function readAutoSync() {
+    try {
+      var raw = localStorage.getItem(SYNC_KEY);
+      if (raw === null) return true;
+      var v = JSON.parse(raw);
+      return typeof v === 'boolean' ? v : true;
+    } catch (_) { return true; }
+  }
+  function writeAutoSync(on) {
+    try { localStorage.setItem(SYNC_KEY, JSON.stringify(!!on)); } catch (_) {}
+  }
+  function paintSyncBtn(on) {
+    if (!syncBtn) return;
+    syncBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    syncBtn.textContent = on ? '关闭同步' : '开启同步';
+  }
+
+  /* ---------- QQ 风格 Markdown 渲染（与首页一致） ---------- */
+  function renderInline(escaped, store) {
+    var s = escaped;
+    function decodeAttr(v) {
+      var x = String(v).replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+        .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+      if (/%[0-9A-Fa-f]{2}/.test(x)) { try { x = decodeURIComponent(x); } catch (_) {} }
+      return x;
+    }
+    function hold(html) {
+      var key = 'PH' + store.length;
+      store.push(html);
+      return '\u0000' + key + '\u0000';
+    }
+    s = s.replace(/&lt;@[A-Za-z0-9_-]{6,64}&gt;/g, function () {
+      return hold('<span class="pp-at">@玩家</span>');
+    });
+    s = s.replace(/&lt;qqbot-cmd-input\b([\s\S]*?)\/&gt;/g, function (all, attrs) {
+      var tm = attrs.match(/text=&quot;([\s\S]*?)&quot;/) || attrs.match(/text="([^"]*)"/);
+      var sm = attrs.match(/show=&quot;([\s\S]*?)&quot;/) || attrs.match(/show="([^"]*)"/);
+      if (!tm) return all;
+      var cmd = decodeAttr(tm[1]);
+      var label = sm ? decodeAttr(sm[1]) : cmd;
+      return hold('<button type="button" class="pp-cmd" data-cmd="' + escapeHtml(cmd) + '">' +
+        escapeHtml(label) + '</button>');
+    });
+    s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/gi, function (all, label, url) {
+      return hold('<a href="' + url + '" target="_blank" rel="noopener noreferrer">' +
+        label + '<span class="sr-only">（在新窗口打开）</span></a>');
+    });
+    s = s.replace(/(https?:\/\/[^\s<]+)/gi, function (all, url) {
+      return hold('<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + url + '</a>');
+    });
+    s = s.replace(/\*\*([^*\u0000]+)\*\*/g, '<strong>$1</strong>')
+         .replace(/`([^`\u0000]+)`/g, '<code>$1</code>');
+    return s;
+  }
+  function renderReply(md) {
+    var store = [];
+    var lines = escapeHtml(md).split(/\r?\n/);
+    var out = '';
+    var quoteOpen = false, paraOpen = false, listKind = null;
+    function closeQuote() { if (quoteOpen) { out += '</div>'; quoteOpen = false; } }
+    function closePara() { if (paraOpen) { out += '</p>'; paraOpen = false; } }
+    function closeList() { if (listKind) { out += '</' + listKind + '>'; listKind = null; } }
+    lines.forEach(function (line) {
+      var qm = line.match(/^\s*&gt;\s?(.*)$/);
+      if (qm) {
+        closePara(); closeList();
+        if (!quoteOpen) { out += '<div class="pp-quote">'; quoteOpen = true; }
+        else out += '<br>';
+        out += renderInline(qm[1], store);
+        return;
+      }
+      closeQuote();
+      var hm = line.match(/^\s*###\s+(.+)$/);
+      if (hm) { closePara(); closeList(); out += '<div class="pp-h">' + renderInline(hm[1], store) + '</div>'; return; }
+      var lm = line.match(/^\s*\d+\.\s+(.+)$/), kind = lm ? 'ol' : null;
+      if (!lm) { lm = line.match(/^\s*[-*]\s+(.+)$/); if (lm) kind = 'ul'; }
+      if (lm) {
+        closePara();
+        if (listKind !== kind) { closeList(); out += '<' + kind + '>'; listKind = kind; }
+        out += '<li>' + renderInline(lm[1], store) + '</li>';
+        return;
+      }
+      closeList();
+      if (!line.trim()) { closePara(); return; }
+      if (!paraOpen) { out += '<p>'; paraOpen = true; out += renderInline(line, store); }
+      else out += '<br>' + renderInline(line, store);
+    });
+    closeQuote(); closeList(); closePara();
+    return out.replace(/\u0000(PH\d+)\u0000/g, function (all, key) {
+      return store[parseInt(key.slice(2), 10)] || '';
+    });
+  }
+
+  /* ---------- 消息渲染 ---------- */
+  var ICON_USER = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="3"/><path d="M6.5 18.5c1-2.6 3-3.8 5.5-3.8s4.5 1.2 5.5 3.8"/></svg>';
+  var ICON_BOT = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 18 6v4.6c0 3.6-2.5 6.1-6 7.9-3.5-1.8-6-4.3-6-7.9V6l6-3Z"/><path d="m12 8.2.9 2.5 2.5.9-2.5.9-.9 2.5-.9-2.5-2.5-.9 2.5-.9.9-2.5Z"/></svg>';
+  function push(role, text, noStore) {
+    var s = current();
+    if (s && !noStore) {
+      if (!s.messages) s.messages = [];
+      s.messages.push({ role: role, text: text });
+      if (s.messages.length > 400) s.messages = s.messages.slice(-400); // 控制体积
+      persistSessions();
+    }
+    var nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight <= 32;
+    var li = document.createElement('li');
+    li.className = 'pp-msg pp-msg--' + (role === 'me' ? 'me' : role === 'bot' ? 'bot' : 'sys');
+    var av = document.createElement('span');
+    av.className = 'pp-avatar';
+    av.setAttribute('aria-hidden', 'true');
+    av.innerHTML = role === 'bot' ? ICON_BOT : ICON_USER;
+    var bubble = document.createElement('div');
+    bubble.className = 'pp-bubble';
+    if (role === 'bot') bubble.innerHTML = renderReply(text);
+    else bubble.textContent = text;
+    if (role !== 'sys') li.appendChild(av);
+    li.appendChild(bubble);
+    log.appendChild(li);
+    if (nearBottom) log.scrollTop = log.scrollHeight;
+  }
+  function showTyping() {
+    var li = document.createElement('li');
+    li.className = 'pp-typing';
+    li.innerHTML = '<i></i><i></i><i></i>';
+    log.appendChild(li);
+    log.scrollTop = log.scrollHeight;
+    return li;
+  }
+
+  /* ---------- 多对话管理 ---------- */
+  function nextChatNumber() {
+    var max = 0;
+    sessions.forEach(function (s) {
+      var m = String(s.name || '').match(/^群聊\s*(\d+)$/);
+      if (m) max = Math.max(max, parseInt(m[1], 10) || 0);
+    });
+    return max + 1; // 取历史最大号+1，避免关闭中间对话后重名
+  }
+  function makeSession(name) {
+    return {
+      id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+      name: name || ('群聊 ' + nextChatNumber()),
+      state: {},
+      messages: []
+    };
+  }
+  function loadSessions() {
+    try {
+      var arr = JSON.parse(localStorage.getItem(SESS_KEY) || '[]');
+      if (Array.isArray(arr)) sessions = arr.filter(function (s) { return s && s.id && s.messages; }).slice(0, MAX_TABS);
+    } catch (_) { sessions = []; }
+    try { activeId = localStorage.getItem(ACTIVE_KEY) || ''; } catch (_) {}
+    if (!sessions.length) {
+      // 仅在首次（无任何会话记录）迁移旧单对话存档；关闭全部后重建不再回滚
+      var fresh = localStorage.getItem(SESS_KEY) === null;
+      var first = makeSession('群聊 1');
+      if (fresh) {
+        try {
+          var old = JSON.parse(localStorage.getItem(KEY) || 'null');
+          if (old && old.state) {
+            first.state = old.state;
+            first.messages = [{ role: 'sys', text: '已从旧体验记录迁移。' }];
+          }
+        } catch (_) {}
+      }
+      sessions.push(first);
+    }
+    if (!current()) activeId = sessions[0].id;
+  }
+  function renderTabs() {
+    var box = document.getElementById('pp-tabs');
+    if (!box) return;
+    box.textContent = '';
+    sessions.forEach(function (s) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pp-tab';
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', s.id === activeId ? 'true' : 'false');
+      var name = document.createElement('span');
+      name.className = 'pp-tab-name';
+      name.textContent = s.name;
+      btn.appendChild(name);
+      var close = document.createElement('span');
+      close.className = 'pp-tab-close';
+      close.setAttribute('role', 'button');
+      close.setAttribute('aria-label', '关闭对话 ' + s.name);
+      close.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>';
+      close.addEventListener('click', function (e) {
+        e.stopPropagation();
+        closeSession(s.id);
+      });
+      btn.appendChild(close);
+      btn.addEventListener('click', function () { switchSession(s.id); });
+      box.appendChild(btn);
+    });
+    var hint = document.getElementById('pp-hint');
+    if (hint) hint.textContent = sessions.length + '/' + MAX_TABS + ' 个对话 · 指令请带「星甲」前缀';
+  }
+  function renderMessages() {
+    log.textContent = '';
+    var s = current();
+    var msgs = s && s.messages ? s.messages : [];
+    if (!msgs.length) push('sys', '输入「星甲菜单」开始体验，点回复里的蓝色按钮也能直接发指令。', true);
+    else msgs.forEach(function (m) { push(m.role, m.text, true); });
+    log.scrollTop = log.scrollHeight;
+  }
+  function switchSession(id) {
+    if (busy || id === activeId) return;
+    activeId = id;
+    persistActive();
+    renderTabs();
+    renderMessages();
+    // 服务器存档跟随当前对话（消息记录只存本地，不上传）
+    var s = current();
+    if (s && s.state && Object.keys(s.state).length && readAutoSync()) {
+      fetch('/api/play/save', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deviceId: deviceId, state: s.state })
+      })
+        .then(function (r) { return r.ok ? r.json() : r.json().then(function (e) { throw new Error(e.error || '存档失败'); }); })
+        .then(function () { refreshUsage(); })
+        .catch(function (e) { saveAnnounce('存档同步失败：' + (e.message || '请删除部分数据')); });
+    }
+  }
+  function closeSession(id) {
+    if (busy) return;
+    var idx = -1;
+    for (var i = 0; i < sessions.length; i++) if (sessions[i].id === id) idx = i;
+    if (idx < 0) return;
+    sessions.splice(idx, 1);
+    if (!sessions.length) sessions.push(makeSession('群聊 1'));
+    if (activeId === id) activeId = sessions[Math.min(idx, sessions.length - 1)].id;
+    persistSessions(); persistActive();
+    renderTabs(); renderMessages();
+  }
+  function newSession() {
+    if (busy) return;
+    if (sessions.length >= MAX_TABS) {
+      saveAnnounce('最多同时打开 ' + MAX_TABS + ' 个对话，请先关闭一个再新建');
+      return;
+    }
+    var s = makeSession(); // 自动取不重复的群聊号
+    sessions.push(s);
+    activeId = s.id;
+    persistSessions(); persistActive();
+    renderTabs(); renderMessages();
+    saveAnnounce('已新建「' + s.name + '」');
+    input.focus();
+  }
+
+  /* ---------- 存档接口 ---------- */
+  function refreshUsage() {
+    if (!usageEl) return;
+    fetch('/api/play/save?deviceId=' + encodeURIComponent(deviceId), { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data || !data.ok) { usageEl.textContent = '服务器存档：0 B / 1 MB'; return; }
+        var pct = Math.min(100, Math.round(data.bytes / LIMIT * 100));
+        usageEl.textContent = '服务器存档：' + fmtBytes(data.bytes) + ' / 1 MB（' + pct + '%）';
+      })
+      .catch(function () { usageEl.textContent = '服务器存档：读取失败'; });
+  }
+
+  deviceId = getDeviceId();
+  codeEl.textContent = deviceId;
+  loadSessions();
+  renderTabs();
+  renderMessages();
+  paintSyncBtn(readAutoSync());
+  refreshUsage();
+  var newBtn = document.getElementById('pp-new');
+  if (newBtn) newBtn.addEventListener('click', newSession);
+
+  // 同设备码跨设备恢复：服务器存档写回本地
+  fetch('/api/play/save?deviceId=' + encodeURIComponent(deviceId), { credentials: 'same-origin' })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (data) {
+      if (data && data.ok && data.state) {
+        writeState(data.state);
+        if (localStorage.getItem(SYNC_KEY) === null && data.manualUpload) writeAutoSync(!!data.autoSync);
+        paintSyncBtn(readAutoSync());
+        if (!readAutoSync()) saveAnnounce('已从服务器恢复存档；自动上传已关闭');
+      }
+    })
+    .catch(function () {});
+
+  // 版本
+  fetch('/api/play/info', { credentials: 'same-origin' })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (info) {
+      if (versionEl && info && info.version) versionEl.textContent = 'v' + info.version;
+    })
+    .catch(function () {});
+
+  /* ---------- 发送 ---------- */
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var text = (input.value || '').trim();
+    if (!text || busy) return;
+    var state = readState();
+    push('me', text);
+    input.value = '';
+    busy = true;
+    sendBtn.disabled = true;
+    sendBtn.textContent = '处理中';
+    var typing = showTyping();
+    announce('已发送：' + firstLine(text, 20));
+
+    fetch('/api/play', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: text, state: state, deviceId: deviceId, autoSync: readAutoSync() })
+    })
+      .then(function (resp) {
+        if (resp.status === 503) {
+          return resp.json().catch(function () { return null; }).then(function (err) {
+            if (err && err.updating) { var x = new Error('updating'); x.updating = true; throw x; }
+            throw new Error('bad');
+          });
+        }
+        return resp.ok ? resp.json() : Promise.reject(new Error('bad'));
+      })
+      .then(function (data) {
+        if (typing.parentNode) typing.parentNode.removeChild(typing);
+        if (data && data.state) writeState(data.state);
+        if (data && data.version && versionEl) versionEl.textContent = 'v' + data.version;
+        if (data && data.blocked) push('sys', data.reply || '体验受限');
+        else push('bot', data && data.reply ? data.reply : '暂时没有返回内容。');
+        announce('已收到星甲回复：' + firstLine(data && data.reply ? data.reply : '', 30));
+        refreshUsage();
+      })
+      .catch(function (err) {
+        if (typing.parentNode) typing.parentNode.removeChild(typing);
+        push('sys', err && err.updating ? '插件正在更新中，请稍后再试。' : '请求失败，请稍后再试。');
+      })
+      .then(function () {
+        busy = false;
+        sendBtn.disabled = false;
+        sendBtn.textContent = '发送';
+        input.focus();
+      });
+  });
+
+  // 回复里的指令按钮：点击回填
+  log.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('.pp-cmd') : null;
+    if (!btn || busy) return;
+    input.value = btn.getAttribute('data-cmd') || '';
+    input.focus();
+    announce('已填入指令：' + firstLine(input.value, 20));
+  });
+
+  /* ---------- 存档按钮 ---------- */
+  document.getElementById('pp-download').addEventListener('click', function () {
+    // 下载全部对话 + 玩法数据，交由服务端加密后返回
+    fetch('/api/play/export', {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ v: 1, deviceId: deviceId, sessions: sessions, state: readState() })
+    })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('fail')); })
+      .then(function (envelope) {
+        var blob = new Blob([JSON.stringify(envelope)], { type: 'application/json' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'xjyl-save-' + deviceId + '.json';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        saveAnnounce('加密存档已下载，可在其他设备导入');
+      })
+      .catch(function () { saveAnnounce('导出失败，请稍后再试'); });
+  });
+
+  document.getElementById('pp-upload').addEventListener('click', function () { fileEl.click(); });
+  fileEl.addEventListener('change', function () {
+    var file = fileEl.files && fileEl.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var envelope;
+      try { envelope = JSON.parse(String(reader.result || '')); }
+      catch (_) { saveAnnounce('导入失败：文件不是有效的 JSON'); fileEl.value = ''; return; }
+      // 交给服务端解密 + 结构校验，前端不接触密钥
+      fetch('/api/play/import', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(envelope)
+      })
+        .then(function (r) { return r.ok ? r.json() : r.json().then(function (e) { throw new Error(e.error || '导入失败'); }); })
+        .then(function (data) {
+          if (data.sessions && data.sessions.length) {
+            sessions = data.sessions.slice(0, MAX_TABS);
+            activeId = sessions[0].id;
+            persistSessions(); persistActive();
+            renderTabs(); renderMessages();
+          }
+          if (data.state) writeState(data.state);
+          writeAutoSync(false);
+          paintSyncBtn(false);
+          fetch('/api/play/save/sync', {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ deviceId: deviceId, enabled: false })
+          }).catch(function () {});
+          saveAnnounce('加密存档已导入，' + sessions.length + ' 个对话已恢复；自动上传已关闭');
+          refreshUsage();
+        })
+        .catch(function (e) { saveAnnounce('导入失败：' + (e.message || '文件校验未通过')); })
+        .then(function () { fileEl.value = ''; });
+    };
+    reader.onerror = function () { saveAnnounce('上传失败：文件读取失败'); fileEl.value = ''; };
+    reader.readAsText(file);
+  });
+
+  if (syncBtn) {
+    syncBtn.addEventListener('click', function () {
+      var on = syncBtn.getAttribute('aria-pressed') !== 'true';
+      writeAutoSync(on);
+      paintSyncBtn(on);
+      saveAnnounce(on ? '同步已开启，聊天进度将写回服务器' : '同步已关闭');
+      fetch('/api/play/save/sync', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deviceId: deviceId, enabled: on })
+      }).catch(function () {});
+    });
+  }
+
+  document.getElementById('pp-delete').addEventListener('click', function () {
+    var scope = window.prompt('输入要删除的范围：all（全部）/ coins（金币）/ bag（背包）/ stocks（股票）/ chat（聊天记录）', 'all');
+    if (!scope) return;
+    if (!/^(all|coins|bag|stocks|chat)$/.test(scope)) { saveAnnounce('范围无效'); return; }
+    if (!window.confirm('确认删除服务器存档中的「' + scope + '」？')) return;
+    fetch('/api/play/save?deviceId=' + encodeURIComponent(deviceId) + '&scope=' + scope, { method: 'DELETE', credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : r.json().then(function (e) { throw new Error(e.error || '删除失败'); }); })
+      .then(function (data) { saveAnnounce('已删除：' + scope + '（' + (data.removed ? data.removed.length : 'all') + ' 项）'); refreshUsage(); })
+      .catch(function (e) { saveAnnounce('删除失败：' + (e.message || '未知错误')); });
+  });
+})();

@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="no-js">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" data-live-version="星甲娱乐插件官方介绍：副本、药园农场、宠物与经济系统一体集成的 QQ 官方机器人娱乐插件，当前版本 {version}。" content="星甲娱乐插件官方介绍：副本、药园农场、宠物与经济系统一体集成的 QQ 官方机器人娱乐插件，当前版本 v3.3.24。">
+  <title>星甲娱乐插件 · 官方介绍</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script src="assets/js/main.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="site-header" id="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#home" aria-label="星甲娱乐，返回首页">
+        <svg class="brand-mark" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 20 6.5v5.2c0 4.5-3.2 7.6-8 9.8-4.8-2.2-8-5.3-8-9.8V6.5l8-4Z"/><path d="m12 7.6 1.15 3.25L16.4 12l-3.25 1.15L12 16.4l-1.15-3.25L7.6 12l3.25-1.15L12 7.6Z"/></svg>
+        <span class="brand-name">星甲娱乐</span>
+        <span class="badge badge--primary brand-version" data-live-version="{version}">v3.3.24</span>
+      </a>
+
+      <button class="nav-toggle" type="button" aria-label="打开导航菜单" aria-expanded="false" aria-controls="site-nav">
+        <svg class="icon-burger" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>
+        <svg class="icon-close" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>
+      </button>
+
+      <nav id="site-nav" class="site-nav" aria-label="主导航">
+        <ul class="nav-list">
+          <li><a href="#home" aria-current="location" class="is-active">首页</a></li>
+          <li><a href="#features">功能特性</a></li>
+          <li><a href="#usage">使用说明</a></li>
+          <li><a href="#play">在线体验</a></li>
+          <li><a href="play.html">独立体验页<span class="sr-only">（新页面打开）</span></a></li>
+          <li><a href="#download">下载获取</a></li>
+          <li><a href="#changelog">更新公告</a></li>
+          <li><a href="#faq">常见问题</a></li>
+          <li><a href="#contact">联系我们</a></li>
+        </ul>
+        <div class="nav-actions">
+          <a class="nav-github" href="console.html">数据控制台</a>
+          <a class="nav-github" href="https://github.com/3671656786/GF-plugin-xjyl" target="_blank" rel="noopener noreferrer">GitHub<span class="sr-only">（在新窗口打开）</span></a>
+          <a class="btn btn--primary btn--sm" href="#download">下载插件</a>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <!-- 1 首页 -->
+    <section id="home" class="section hero" aria-labelledby="home-title" tabindex="-1">
+      <div class="container">
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <span class="badge badge--primary hero-eyebrow" data-live-version="QQ 官方机器人插件 · {version}">QQ 官方机器人插件 · v3.3.24</span>
+            <h1 id="home-title">星甲娱乐，为 QQ 群而生的官方机器人娱乐插件</h1>
+            <p class="hero-lead">副本、药园农场、宠物与经济系统一体集成，网页控制台与战斗自动用药让群内管理与日常游玩各得其所。最新版修复了「回复耗时」显示问题，并已授权插件市场分发。</p>
+            <div class="hero-cta">
+              <a class="btn btn--primary btn--lg" href="#download">立即下载</a>
+              <a class="text-link" href="play.html">打开独立体验页 <span aria-hidden="true">→</span></a>
+            </div>
+            <p class="hero-meta">
+              <span data-live-version="{version}">v3.3.24</span>
+              <span class="hero-meta-sep" aria-hidden="true"></span>
+              <span>Node.js ESM</span>
+              <span class="hero-meta-sep" aria-hidden="true"></span>
+              <span>开源项目</span>
+            </p>
+          </div>
+
+          <div class="console-mock" aria-hidden="true">
+            <div class="console-side">
+              <span class="console-side-logo"></span>
+              <span class="console-side-item console-side-item--on"></span>
+              <span class="console-side-item"></span>
+              <span class="console-side-item"></span>
+              <span class="console-side-item"></span>
+              <span class="console-side-bottom"></span>
+            </div>
+            <div class="console-main">
+              <div class="console-topbar">
+                <span class="console-topbar-line"></span>
+                <span class="console-topbar-pill"></span>
+              </div>
+              <div class="console-tiles">
+                <div class="console-tile"><span class="console-tile-label">群成员</span><strong class="console-tile-value">1,280</strong></div>
+                <div class="console-tile"><span class="console-tile-label">副本</span><strong class="console-tile-value">28</strong></div>
+                <div class="console-tile"><span class="console-tile-label">天下楼</span><strong class="console-tile-value">250</strong></div>
+              </div>
+              <div class="console-chart">
+                <svg viewBox="0 0 300 84" fill="none" stroke="currentColor" aria-hidden="true" focusable="false" preserveAspectRatio="none"><path class="console-chart-grid" d="M0 20h300M0 48h300M0 76h300" stroke-width="1"/><polyline class="console-chart-line" points="4,64 48,48 92,54 136,30 180,38 224,16 268,22" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div class="console-footer-line"><span></span><span></span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="highlights">
+          <ul class="highlight-list" aria-label="核心亮点速览">
+            <li><span class="highlight-num">28</span><span class="highlight-label">个副本</span></li>
+            <li><span class="highlight-num">104</span><span class="highlight-label">位 BOSS</span></li>
+            <li><span class="highlight-num">250</span><span class="highlight-label">层天下楼</span></li>
+            <li><span class="highlight-word">药园与农场</span></li>
+            <li><span class="highlight-word">宠物养成</span></li>
+            <li><span class="highlight-word">信用贷款</span></li>
+            <li><span class="highlight-word">网页控制台</span></li>
+            <li><span class="highlight-word">战斗自动用药</span></li>
+          </ul>
+          <p class="quick-start">准备好上手？<a class="text-link" href="#usage">从「星甲」开始 <span aria-hidden="true">→</span></a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 功能特性 -->
+    <section id="features" class="section section--soft" aria-labelledby="features-title" tabindex="-1">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="features-title">七大功能域，一个插件全覆盖</h2>
+          <p class="section-lead">从群管到娱乐，从经济到养成，每个模块都围绕“一句话就能玩”设计。</p>
+        </div>
+        <ul class="feature-grid">
+          <li class="feature-card">
+            <span class="feature-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.75 20 6v5.5c0 4.6-3.2 7.9-8 9.75-4.8-1.85-8-5.15-8-9.75V6l8-3.25Z"/><circle cx="12" cy="10" r="2.1"/><path d="M8.6 15.2c.6-1.7 1.9-2.6 3.4-2.6s2.8.9 3.4 2.6"/></svg></span>
+            <h3>群管</h3>
+            <p>常用群管理能力集中在一处，减少来回切换与记忆成本。</p>
+          </li>
+          <li class="feature-card">
+            <span class="feature-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h13a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2Z"/><path d="M2 12.5h17"/><path d="M16.5 6.5 20 3"/><path d="M16.5 3H20v3.5"/></svg></span>
+            <h3>经济</h3>
+            <p>签到、任务、商店、银行与股票，构成完整的群内经济循环。</p>
+          </li>
+          <li class="feature-card">
+            <span class="feature-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17.5C7.4 17.5 4.5 14.4 4.5 9.5 9.1 9.5 12 12.6 12 17.5Z"/><path d="M12 17.5c0-5 2.9-8 7.5-8 0 4.9-2.9 8-7.5 8Z"/><path d="M12 17.5V20"/><path d="M5 20h14"/><path d="m8.5 20 1.5-1.5"/></svg></span>
+            <h3>药园农场</h3>
+            <p>种地、钓鱼、挖矿与打工，把日常经营起来。</p>
+          </li>
+          <li class="feature-card">
+            <span class="feature-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 21h13"/><path d="M6 17.5h12"/><path d="M7.5 17.5V11h9v6.5"/><path d="M8.5 11h7"/><path d="M9.5 11V6h5v5"/><path d="m10.5 6 1.5-2.5L13.5 6"/><path d="M10.5 17.5v-3a1.5 1.5 0 0 1 3 0v3"/></svg></span>
+            <h3>副本天下楼</h3>
+            <p>28 个副本、104 位 BOSS、250 层天下楼，一层层往上打。</p>
+          </li>
+          <li class="feature-card">
+            <span class="feature-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 8h18"/><path d="m9.2 10.6 2.8 2.8 2.8-2.8"/><path d="M12 13.4v2.6"/><path d="M10.4 11.4h3.2"/><path d="M10.4 14h3.2"/><path d="M6 17.5h3.2M11 17.5h3.2M16 17.5h2"/><rect x="6" y="16.9" width="3.2" height="1.2" rx=".6" fill="currentColor" stroke="none"/></svg></span>
+            <h3>信用贷款分期</h3>
+            <p>信用分与分期贷款，先享受、再按约归还。</p>
+          </li>
+          <li class="feature-card">
+            <span class="feature-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m5.5 11-1-6 4.6 3"/><path d="m18.5 11 1-6-4.6 3"/><path d="M4.5 11.5a7.5 7.5 0 1 0 15 0 7.5 7.5 0 0 0-15 0Z"/><circle cx="9.3" cy="11" r=".9" fill="currentColor" stroke="none"/><circle cx="14.7" cy="11" r=".9" fill="currentColor" stroke="none"/><path d="M11 13.6c.5-.5 1.5-.5 2 0"/><path d="M19 2.5c1.2 0 2 .9 2 1.9 0 1.4-2 2.8-2 2.8s-2-1.4-2-2.8c0-1 .8-1.9 2-1.9Z"/></svg></span>
+            <h3>宠物娱乐</h3>
+            <p>领养、养成与互动，给群里添一位伙伴。</p>
+          </li>
+          <li class="feature-card feature-card--wide">
+            <div class="feature-wide-lead">
+              <span class="feature-icon"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 8.5h20"/><rect x="4.5" y="10.5" width="5" height="3" rx="1"/><rect x="4.5" y="15" width="5" height="3" rx="1"/><path d="m13 16 2.2-2.4 2 1.6 2.4-3.2"/></svg></span>
+              <h3>网页控制台</h3>
+            </div>
+            <p>新版可视化控制台，数据与设置一目了然。</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 3 使用说明 -->
+    <section id="usage" class="section" aria-labelledby="usage-title" tabindex="-1">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="usage-title">三步开始，用「星甲」说话</h2>
+          <p class="section-lead">所有指令统一以「星甲」开头。把机器人加进群后，发一条消息就能开始。</p>
+        </div>
+
+        <ol class="steps">
+          <li class="step">
+            <span class="step-num" aria-hidden="true">01</span>
+            <div class="step-body"><h3>添加机器人</h3><p>将 QQ 官方机器人添加进群，并确认机器人在线。</p></div>
+          </li>
+          <li class="step">
+            <span class="step-num" aria-hidden="true">02</span>
+            <div class="step-body"><h3>发出第一条指令</h3><p>在群内发送「星甲」，查看可用功能入口。</p></div>
+          </li>
+          <li class="step">
+            <span class="step-num" aria-hidden="true">03</span>
+            <div class="step-body"><h3>找到你的玩法</h3><p>发送「星甲菜单」或「星甲新手指引」，按提示进入感兴趣的模块。</p></div>
+          </li>
+        </ol>
+
+        <div class="codes-head">
+          <p class="codes-head-title">常用指令示例</p>
+          <p>以下示例均可直接复制。参数分隔符 <code>#</code> 也可写作 <code>.</code> 或空格。</p>
+        </div>
+
+        <div class="code-group">
+          <h3 class="code-group-title">入门          </h3>
+          <div class="code-block">
+            <div class="code-toolbar">
+              <span class="code-label">命令</span>
+              <button class="copy-btn" type="button" data-copy-target="#code-intro" data-copy-name="入门指令组" aria-label="复制入门指令组：星甲、星甲菜单等">
+                <svg class="copy-icon icon-copy" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+                <svg class="copy-icon icon-ok" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+                <svg class="copy-icon icon-fail" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>
+                <span class="copy-text">复制</span>
+              </button>
+            </div>
+            <pre><code id="code-intro"><span class="code-line"><span class="code-prompt" aria-hidden="true">$</span> <span class="code-cmd">星甲</span></span>
+<span class="code-line"><span class="code-prompt" aria-hidden="true">$</span> <span class="code-cmd">星甲菜单</span></span>
+<span class="code-line"><span class="code-prompt" aria-hidden="true">$</span> <span class="code-cmd">星甲新手指引</span></span>
+<span class="code-line"><span class="code-prompt" aria-hidden="true">$</span> <span class="code-cmd">星甲签到</span></span>
+<span class="code-line"><span class="code-prompt" aria-hidden="true">$</span> <span class="code-cmd">星甲每日任务</span></span>
+<span class="code-line"><span class="code-prompt" aria-hidden="true">$</span> <span class="code-cmd">星甲领奖</span></span>
+<span class="code-line"><span class="code-prompt" aria-hidden="true">$</span> <span class="code-cmd">星甲属性</span></span></code></pre>
+          </div>
+        </div>
+
+        <div class="code-group">
+          <h3 class="code-group-title">副本与天下楼          </h3>
+          <div class="code-block">
+            <div class="code-toolbar">
+              <span class="code-label">命令</span>
+              <button class="copy-btn" type="button" data-copy-target="#code-dungeon" data-copy-name="副本与天下楼指令组" aria-label="复制副本与天下楼指令组：星甲副本101 等">
+                <svg class="copy-icon icon-copy" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+                <svg class="copy-icon icon-ok" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+                <svg class="copy-icon icon-fail" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>
+                <span class="copy-text">复制</span>
+              </button>
+            </div>
+            <pre><code id="code-dungeon"><span class="code-line"><span class="code-prompt" aria-hidden="true">$</span> <span class="code-cmd">星甲副本</span></span>
+<span class="code-line"><span class="code-prompt" aria-hidden="true">$</span> <span class="code-cmd">星甲副本101</span></span>
+<span class="code-line"><span class="code-prompt" aria-hidden="true">$</span> <span class="code-cmd">星甲BOSS列表</span></span>
+<span class="code-line"><span class="code-prompt" aria-hidden="true">$</span> <span class="code-cmd">星甲天下楼</span></span></code></pre>
+          </div>
+        </div>
+
+        <div class="code-group">
+          <h3 class="code-group-title">药园农场          </h3>
+          <div class="code-block">
+            <div class="code-toolbar">
+              <span class="code-label">命令</span>
+              <button class="copy-btn" type="button" data-copy-target="#code-farm" data-copy-name="药园农场指令组" aria-label="复制药园农场指令组：星甲药园 等">
+                <svg class="copy-icon icon-copy" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+                <svg class="copy-icon icon-ok" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+                <svg class="copy-icon icon-fail" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>
+                <span class="copy-text">复制</span>
+              </button>
+            </div>
+            <pre><code id="code-farm"><span class="code-line"><span class="code-prompt" aria-hidden="true">$</span> <span class="code-cmd">星甲药园</span></span>
+<span class="code-line"><span class="code-prompt" aria-hidden="true">$</span> <span class="code-cmd">星甲药园种子</span></span>
+<span class="code-line"><span class="code-prompt" aria-hidden="true">$</span> <span class="code-cmd">星甲农场</span></span>
+<span class="code-line"><span class="code-prompt" aria-hidden="true">$</span> <span class="code-cmd">星甲钓鱼10</span></span>
+<span class="code-line"><span class="code-prompt" aria-hidden="true">$</span> <span class="code-cmd">星甲挖矿</span></span>
+<span class="code-line"><span class="code-prompt" aria-hidden="true">$</span> <span class="code-cmd">星甲打工</span></span></code></pre>
+          </div>
+        </div>
+
+        <div class="code-group">
+          <h3 class="code-group-title">经济与信用          </h3>
+          <div class="code-block">
+            <div class="code-toolbar">
+              <span class="code-label">命令</span>
+              <button class="copy-btn" type="button" data-copy-target="#code-economy" data-copy-name="经济与信用指令组" aria-label="复制经济与信用指令组：星甲银行、星甲信用分 等">
+                <svg class="copy-icon icon-copy" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+                <svg class="copy-icon icon-ok" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+                <svg class="copy-icon icon-fail" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>
+                <span class="copy-text">复制</span>
+              </button>
+            </div>
+            <pre><code id="code-economy"><span class="code-line"><span class="code-prompt" aria-hidden="true">$</span> <span class="code-cmd">星甲商店</span></span>
+<span class="code-line"><span class="code-prompt" aria-hidden="true">$</span> <span class="code-cmd">星甲背包</span></span>
+<span class="code-line"><span class="code-prompt" aria-hidden="true">$</span> <span class="code-cmd">星甲银行</span></span>
+<span class="code-line"><span class="code-prompt" aria-hidden="true">$</span> <span class="code-cmd">星甲股票</span></span>
+<span class="code-line"><span class="code-prompt" aria-hidden="true">$</span> <span class="code-cmd">星甲转盘</span></span>
+<span class="code-line"><span class="code-prompt" aria-hidden="true">$</span> <span class="code-cmd">星甲抽卡</span></span>
+<span class="code-line"><span class="code-prompt" aria-hidden="true">$</span> <span class="code-cmd">星甲信用分</span></span>
+<span class="code-line"><span class="code-prompt" aria-hidden="true">$</span> <span class="code-cmd">星甲贷款#100</span></span></code></pre>
+          </div>
+        </div>
+
+        <div class="code-group">
+          <h3 class="code-group-title">宠物          </h3>
+          <div class="code-block">
+            <div class="code-toolbar">
+              <span class="code-label">命令</span>
+              <button class="copy-btn" type="button" data-copy-target="#code-pet" data-copy-name="宠物指令组" aria-label="复制宠物指令组：星甲宠物、星甲宠物领养">
+                <svg class="copy-icon icon-copy" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+                <svg class="copy-icon icon-ok" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+                <svg class="copy-icon icon-fail" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>
+                <span class="copy-text">复制</span>
+              </button>
+            </div>
+            <pre><code id="code-pet"><span class="code-line"><span class="code-prompt" aria-hidden="true">$</span> <span class="code-cmd">星甲宠物</span></span>
+<span class="code-line"><span class="code-prompt" aria-hidden="true">$</span> <span class="code-cmd">星甲宠物领养</span></span></code></pre>
+          </div>
+        </div>
+
+        <div class="code-group">
+          <h3 class="code-group-title">公告 · 群组 · 解析          </h3>
+          <div class="code-block">
+            <div class="code-toolbar">
+              <span class="code-label">命令</span>
+              <button class="copy-btn" type="button" data-copy-target="#code-misc" data-copy-name="公告群组解析指令组" aria-label="复制公告群组解析指令组：星甲更新公告 等">
+                <svg class="copy-icon icon-copy" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+                <svg class="copy-icon icon-ok" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+                <svg class="copy-icon icon-fail" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>
+                <span class="copy-text">复制</span>
+              </button>
+            </div>
+            <pre><code id="code-misc"><span class="code-line"><span class="code-prompt" aria-hidden="true">$</span> <span class="code-cmd">星甲更新公告</span></span>
+<span class="code-line"><span class="code-prompt" aria-hidden="true">$</span> <span class="code-cmd">星甲官方群</span></span>
+<span class="code-line"><span class="code-prompt" aria-hidden="true">$</span> <span class="code-cmd">星甲解析 &lt;链接&gt;</span></span></code></pre>
+          </div>
+        </div>
+
+        <p class="inline-note">参数分隔符 <code>#</code> 也可写作 <code>.</code> 或空格，例如 <code>星甲贷款#100</code>、<code>星甲贷款.100</code>、<code>星甲贷款 100</code>。</p>
+
+        <div class="callout">
+          <h3>网页控制台打开方式</h3>
+          <p>网页控制台的入口以群内「星甲菜单」返回的信息为准。首次登录后请先修改默认密码。</p>
+        </div>
+
+        <div class="notes">
+          <h3>注意事项</h3>
+          <ul>
+            <li>所有指令必须以「星甲」开头，缺前缀不会触发功能。</li>
+            <li>机器人需在线且已在群内，并能正常收发群消息。</li>
+            <li>部分指令设有冷却时间，提示冷却时稍后再试。</li>
+            <li>遇到问题先看「常见问题」，仍未解决再联系作者。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3.5 在线体验 -->
+    <section id="play" class="section section--soft" aria-labelledby="play-title" tabindex="-1">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="play-title">在线体验星甲</h2>
+          <p class="section-lead">像在 QQ 群一样发指令试试看。体验进度默认只保存在你的浏览器；也可按设备码在服务器留一份备份，48 小时内可随时下载。</p>
+          <p class="section-lead"><a class="text-link" href="play.html">在独立页面全屏体验（手机更方便）<span aria-hidden="true"> →</span></a></p>
+        </div>
+        <div class="play-card">
+          <div class="play-bar">
+            <span class="badge badge--primary play-version">
+              <span class="play-version-dot" aria-hidden="true"></span>体验版本 <span data-play-version>v3.3.24</span>
+            </span>
+            <div class="play-bar-actions">
+              <button type="button" class="btn btn--secondary btn--sm play-expand" id="play-expand" aria-pressed="false" aria-label="放大体验窗口">
+                <svg class="play-expand-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5"/><path d="m4 4 6 6"/><path d="M15 20h5v-5"/><path d="m20 20-6-6"/></svg><span class="play-expand-text">放大</span>
+              </button>
+              <button type="button" class="btn btn--secondary btn--sm play-close" id="play-close" aria-label="退出放大模式" hidden>
+                <svg class="play-close-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg><span class="play-close-text">退出放大</span>
+              </button>
+            </div>
+          </div>
+          <div class="play-log-wrap">
+            <ol class="play-log" id="play-log">
+              <li class="play-msg play-msg--sys" aria-label="系统提示"><span class="play-msg-body">输入一条指令开始体验，例如「星甲菜单」。</span></li>
+            </ol>
+          </div>
+          <div id="play-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+          <form class="play-form" id="play-form">
+            <label class="sr-only" for="play-input">输入指令</label>
+            <input id="play-input" name="text" type="text" maxlength="200" autocomplete="off" placeholder="星甲菜单" required>
+            <button class="btn btn--primary play-send" type="submit" id="play-send">
+              <svg class="play-send-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m4 11.5 16-7-6.5 16-2.8-6.7L4 11.5Z"/><path d="m10.7 13.8 4.4-4.4"/></svg><span class="play-send-text">发送</span>
+            </button>
+          </form>
+          <div class="save-bar" id="save-bar">
+            <span class="save-code">设备码 <code id="save-device">—</code></span>
+            <span class="save-usage" id="save-usage" role="status">服务器存档：—</span>
+            <div class="save-actions">
+              <button type="button" class="btn btn--secondary btn--sm" id="save-download">下载存档</button>
+              <button type="button" class="btn btn--secondary btn--sm" id="save-upload">上传存档</button>
+              <button type="button" class="btn btn--secondary btn--sm" id="save-sync" aria-pressed="false">开启同步</button>
+              <button type="button" class="btn btn--secondary btn--sm" id="save-delete">删除服务器数据</button>
+            </div>
+            <input type="file" id="save-file" accept="application/json,.json" class="sr-only">
+            <span class="sr-only" id="save-status" aria-live="polite" aria-atomic="true"></span>
+          </div>
+          <div class="save-rules" role="note">
+            <strong>存档规则（请留意）</strong>
+            <ul>
+              <li>浏览器本地存档<b>永久保留</b>，只要不清理浏览器数据就能一直游玩。</li>
+              <li>服务器存档按<b>设备码</b>保存，同一码可在另一台设备继续；<b>48 小时内无任何互动即自动删除</b>——聊天、上传、下载、清除文件都算互动，每次互动都会重新计时。</li>
+              <li>每设备上限 <b>1MB</b>，超出后可删除部分（金币 / 背包 / 股票 / 聊天记录）或全部数据再继续。</li>
+              <li><b>自动上传默认开启</b>，开关状态保存在本机；<b>上传自定义文件后会自动关闭</b>，需手动点「开启同步」重新打开。</li>
+            </ul>
+          </div>
+          <p class="play-note">
+            <svg class="play-note-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/><path d="M12 14v3"/></svg>
+            <span>在线体验与 QQ 群玩法一致；在线更新 / 令牌 / 重载类指令不可用。</span>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3.6 历史更新公告 -->
+    <section id="changelog" class="section" aria-labelledby="changelog-title" tabindex="-1">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="changelog-title">历史更新公告</h2>
+          <p class="section-lead">从沙箱插件内置的公告数据读取，按版本由新到旧排列。</p>
+        </div>
+        <div class="log-toolbar" id="log-toolbar" hidden>
+          <div class="log-search-wrap">
+            <label class="sr-only" for="log-search">搜索版本号或标题</label>
+            <svg class="log-search-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4 4"/></svg>
+            <input class="log-search" id="log-search" type="search" placeholder="搜索版本号，如 3.3" autocomplete="off">
+          </div>
+          <button type="button" class="log-bulk" id="log-bulk">
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m7 9 5-5 5 5"/><path d="m7 15 5 5 5-5"/></svg><span class="log-bulk-text">展开全部</span>
+          </button>
+        </div>
+        <div class="changelog-list" id="changelog-list">
+          <p class="inline-note">公告加载中…</p>
+        </div>
+        <button type="button" class="log-bulk log-bulk--bottom" id="log-bulk-bottom" hidden>
+          <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m7 9 5-5 5 5"/><path d="m7 15 5 5 5-5"/></svg><span class="log-bulk-text">收起全部</span>
+        </button>
+        <div id="log-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+        <noscript><p class="inline-note">需要启用 JavaScript 才能查看历史公告。</p></noscript>
+      </div>
+    </section>
+
+    <!-- 4 下载 / 获取 -->
+    <section id="download" class="section section--soft" aria-labelledby="download-title" tabindex="-1">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="download-title">从官方仓库获取</h2>
+          <p class="section-lead">仅通过公开 GitHub Releases 发布，渠道透明、版本可追溯。</p>
+        </div>
+
+        <div class="download-card">
+          <div class="download-info">
+            <span class="badge badge--primary" data-live-version="最新版本 {version}">最新版本 v3.3.24</span>
+            <h3>下载星甲娱乐</h3>
+            <dl class="download-meta">
+              <div><dt>运行环境</dt><dd>Node.js ESM</dd></div>
+              <div><dt>当前版本</dt><dd data-live-version="{version}">v3.3.24</dd></div>
+              <div><dt>项目性质</dt><dd>开源项目</dd></div>
+            </dl>
+          </div>
+          <div class="download-actions">
+            <p class="download-hint">开源免费</p>
+            <a class="btn btn--primary btn--lg btn--block" href="https://github.com/3671656786/GF-plugin-xjyl/releases" target="_blank" rel="noopener noreferrer">前往 GitHub 下载<span class="sr-only">（在新窗口打开）</span></a>
+            <a class="btn btn--secondary btn--block" id="download-proxy" href="https://github.com/3671656786/GF-plugin-xjyl/releases" target="_blank" rel="noopener noreferrer">代理下载（内置）<span class="sr-only">（通过本站内置代理下载）</span></a>
+            <a class="text-link" href="https://github.com/3671656786/GF-plugin-xjyl" target="_blank" rel="noopener noreferrer">查看仓库<span class="sr-only">（在新窗口打开）</span></a>
+          </div>
+        </div>
+
+        <section class="release-note" id="release-note" aria-labelledby="release-note-title">
+          <h3 id="release-note-title">最新版本更新</h3>
+          <p class="release-note-meta" id="release-note-meta" hidden></p>
+          <div class="release-note-body" id="release-note-body" role="region" aria-labelledby="release-note-title" hidden></div>
+          <p class="release-note-fallback" id="release-note-fallback">最新公告从公开 Releases 实时获取；若未显示，请<a href="https://github.com/3671656786/GF-plugin-xjyl/releases" target="_blank" rel="noopener noreferrer">前往 GitHub 查看<span class="sr-only">（在新窗口打开）</span></a>。</p>
+        </section>
+
+        <section class="license" id="license-section" aria-labelledby="license-title">
+          <h3 id="license-title">二次分发协议要点</h3>
+          <ul>
+            <li>保留原仓库地址 <a href="https://github.com/3671656786/GF-plugin-xjyl" target="_blank" rel="noopener noreferrer">https://github.com/3671656786/GF-plugin-xjyl<span class="sr-only">（在新窗口打开）</span></a></li>
+            <li>保留作者信息 <code>3671656786</code></li>
+            <li>对原作的改动需明确说明</li>
+            <li>授权申请邮箱 <a href="mailto:3671656786@qq.com">3671656786@qq.com</a></li>
+            <li>当前状态：<strong id="license-status">已批准 1 项授权</strong>（编号备案见下方，可凭编号核对来源真伪）</li>
+          </ul>
+          <div class="license-table-wrap" id="license-list" hidden>
+            <table class="license-table">
+              <caption class="sr-only">已授权清单</caption>
+              <thead><tr><th scope="col">授权编号</th><th scope="col">被授权方</th><th scope="col">仓库 / 下载链接</th><th scope="col">授权日期</th></tr></thead>
+              <tbody id="license-list-body"></tbody>
+            </table>
+          </div>
+          <form class="license-verify" id="license-verify-form">
+            <label for="license-code">核对授权编号</label>
+            <input id="license-code" name="code" type="text" placeholder="XJYL-2026-001" maxlength="32" autocomplete="off">
+            <button class="btn btn--secondary btn--sm" type="submit">校验</button>
+            <span class="license-result" id="license-result" role="status" aria-live="polite"></span>
+          </form>
+        </section>
+      </div>
+    </section>
+
+    <!-- 5 常见问题 -->
+    <section id="faq" class="section" aria-labelledby="faq-title" tabindex="-1">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="faq-title">常见问题</h2>
+          <p class="section-lead">先看这里能否自助解决；仍未解决，再通过页面底部的公开渠道反馈。</p>
+        </div>
+
+        <div class="faq-list">
+          <div class="faq-item">
+            <h3><button class="faq-q" type="button" id="faq-q1" aria-expanded="true" aria-controls="faq-a1"><span class="faq-q-text">如何安装星甲娱乐插件？</span><svg class="faq-chevron" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></h3>
+            <div class="faq-answer" id="faq-a1" role="region" aria-labelledby="faq-q1" hidden><div class="faq-answer-inner"><p>Node.js ESM 项目；从 GitHub Releases 获取对应版本，按仓库内文档部署到 QQ 官方机器人环境。</p></div></div>
+          </div>
+          <div class="faq-item">
+            <h3><button class="faq-q" type="button" id="faq-q2" aria-expanded="true" aria-controls="faq-a2"><span class="faq-q-text">在群里发指令没有反应怎么办？</span><svg class="faq-chevron" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></h3>
+            <div class="faq-answer" id="faq-a2" role="region" aria-labelledby="faq-q2" hidden><div class="faq-answer-inner"><p>三点排查：① 是否以「星甲」开头；② 机器人是否在线且在群内；③ 群内是否允许机器人发消息。</p></div></div>
+          </div>
+          <div class="faq-item">
+            <h3><button class="faq-q" type="button" id="faq-q3" aria-expanded="true" aria-controls="faq-a3"><span class="faq-q-text">指令前缀是什么？可以修改吗？</span><svg class="faq-chevron" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></h3>
+            <div class="faq-answer" id="faq-a3" role="region" aria-labelledby="faq-q3" hidden><div class="faq-answer-inner"><p>当前公开指令统一以「星甲」开头；更多设置以官方文档或群内菜单为准。不展示任何前缀管理指令。</p></div></div>
+          </div>
+          <div class="faq-item">
+            <h3><button class="faq-q" type="button" id="faq-q4" aria-expanded="true" aria-controls="faq-a4"><span class="faq-q-text">怎么查看最新版本和更新内容？</span><svg class="faq-chevron" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></h3>
+            <div class="faq-answer" id="faq-a4" role="region" aria-labelledby="faq-q4" hidden><div class="faq-answer-inner"><p>导航与下载区显示版本（实时从公开 Releases 获取）；群内 <code>星甲更新公告</code> 看公告，发布记录以 GitHub Releases 为准。</p></div></div>
+          </div>
+          <div class="faq-item">
+            <h3><button class="faq-q" type="button" id="faq-q5" aria-expanded="true" aria-controls="faq-a5"><span class="faq-q-text">数据存在哪里？如何备份？</span><svg class="faq-chevron" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></h3>
+            <div class="faq-answer" id="faq-a5" role="region" aria-labelledby="faq-q5" hidden><div class="faq-answer-inner"><p>位置由运行环境与配置决定，以仓库文档为准；原则是升级/迁移前完整备份当前运行目录与配置。不提供具体路径。</p></div></div>
+          </div>
+          <div class="faq-item">
+            <h3><button class="faq-q" type="button" id="faq-q6" aria-expanded="true" aria-controls="faq-a6"><span class="faq-q-text">网页控制台打不开或登录失败？</span><svg class="faq-chevron" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></h3>
+            <div class="faq-answer" id="faq-a6" role="region" aria-labelledby="faq-q6" hidden><div class="faq-answer-inner"><p>先用 <code>星甲菜单</code> 确认入口；使用文档中的默认凭据，首次登录后立即改默认密码；仍失败则检查运行环境与网络。</p></div></div>
+          </div>
+          <div class="faq-item">
+            <h3><button class="faq-q" type="button" id="faq-q7" aria-expanded="true" aria-controls="faq-a7"><span class="faq-q-text">机器人需要哪些权限？</span><svg class="faq-chevron" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></h3>
+            <div class="faq-answer" id="faq-a7" role="region" aria-labelledby="faq-q7" hidden><div class="faq-answer-inner"><p>需能正常接收与发送群消息；群管理类功能需相应群权限。具体以 QQ 官方机器人平台与群设置为准。</p></div></div>
+          </div>
+          <div class="faq-item">
+            <h3><button class="faq-q" type="button" id="faq-q8" aria-expanded="true" aria-controls="faq-a8"><span class="faq-q-text">为什么提示指令冷却中？</span><svg class="faq-chevron" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></h3>
+            <div class="faq-answer" id="faq-a8" role="region" aria-labelledby="faq-q8" hidden><div class="faq-answer-inner"><p>部分指令有冷却时间，属正常限制；稍后再试，持续无响应按 Q2 排查。</p></div></div>
+          </div>
+          <div class="faq-item">
+            <h3><button class="faq-q" type="button" id="faq-q9" aria-expanded="true" aria-controls="faq-a9"><span class="faq-q-text">贷款逾期会怎样？</span><svg class="faq-chevron" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></h3>
+            <div class="faq-answer" id="faq-a9" role="region" aria-labelledby="faq-q9" hidden><div class="faq-answer-inner"><p>信用与贷款是插件内娱乐化经济系统，按约归还以维持信用分；具体规则以 <code>星甲信用分</code> 返回结果为准。</p></div></div>
+          </div>
+          <div class="faq-item">
+            <h3><button class="faq-q" type="button" id="faq-q10" aria-expanded="true" aria-controls="faq-a10"><span class="faq-q-text">解析支持哪些平台？</span><svg class="faq-chevron" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></h3>
+            <div class="faq-answer" id="faq-a10" role="region" aria-labelledby="faq-q10" hidden><div class="faq-answer-inner"><p><code>星甲解析 &lt;链接&gt;</code> 用于解析公开链接；支持范围随版本变化，以实际返回结果与 <code>星甲更新公告</code> 为准。</p></div></div>
+          </div>
+          <div class="faq-item">
+            <h3><button class="faq-q" type="button" id="faq-q11" aria-expanded="true" aria-controls="faq-a11"><span class="faq-q-text">可以二次分发或修改插件吗？</span><svg class="faq-chevron" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></h3>
+            <div class="faq-answer" id="faq-a11" role="region" aria-labelledby="faq-q11" hidden><div class="faq-answer-inner"><p>已批准 1 项授权（XJYL-2026-001，授权 kakake-plugin-main 插件市场分发）。只有列在 LICENSE 备案表中的编号才有效，可在本页「二次分发协议要点」输入编号核对。如需新授权请邮件 <a href="mailto:3671656786@qq.com">3671656786@qq.com</a>，并保留原仓库地址、作者信息与改动说明。</p></div></div>
+          </div>
+          <div class="faq-item">
+            <h3><button class="faq-q" type="button" id="faq-q12" aria-expanded="true" aria-controls="faq-a12"><span class="faq-q-text">如何反馈问题或提需求？</span><svg class="faq-chevron" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button></h3>
+            <div class="faq-answer" id="faq-a12" role="region" aria-labelledby="faq-q12" hidden><div class="faq-answer-inner"><p>邮件 <a href="mailto:3671656786@qq.com">3671656786@qq.com</a> 或在 GitHub 仓库提 Issue；附版本号、复现步骤与现象描述。</p></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 6 联系方式 -->
+  <footer id="contact" class="site-footer" aria-labelledby="contact-title" tabindex="-1">
+    <div class="container">
+      <div class="footer-head">
+        <h2 id="contact-title">联系我们</h2>
+        <p class="footer-lead">问题反馈、授权申请与功能建议，都可以通过以下公开渠道。</p>
+      </div>
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <div class="footer-brand-line">
+            <svg class="footer-mark" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 20 6.5v5.2c0 4.5-3.2 7.6-8 9.8-4.8-2.2-8-5.3-8-9.8V6.5l8-4Z"/><path d="m12 7.6 1.15 3.25L16.4 12l-3.25 1.15L12 16.4l-1.15-3.25L7.6 12l3.25-1.15L12 7.6Z"/></svg>
+            <span class="footer-brand-name">星甲娱乐</span>
+          </div>
+          <p>QQ 官方机器人娱乐插件</p>
+        </div>
+        <div class="footer-col">
+          <h3>站点导航</h3>
+          <ul>
+            <li><a href="#home">首页</a></li>
+            <li><a href="#features">功能特性</a></li>
+            <li><a href="#usage">使用说明</a></li>
+            <li><a href="#play">在线体验</a></li>
+            <li><a href="play.html">独立体验页</a></li>
+            <li><a href="#download">下载获取</a></li>
+            <li><a href="#changelog">更新公告</a></li>
+            <li><a href="#faq">常见问题</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>联系渠道</h3>
+          <ul>
+            <li><a href="mailto:3671656786@qq.com">3671656786@qq.com</a></li>
+            <li><a href="https://github.com/3671656786/GF-plugin-xjyl" target="_blank" rel="noopener noreferrer">GitHub 仓库<span class="sr-only">（在新窗口打开）</span></a></li>
+            <li><a href="https://github.com/3671656786/GF-plugin-xjyl/releases" target="_blank" rel="noopener noreferrer">Releases<span class="sr-only">（在新窗口打开）</span></a></li>
+            <li><a href="console.html">数据控制台</a></li>
+            <li><a href="panel.html" rel="nofollow">管理面板</a></li>
+          </ul>
+        </div>
+      </div>
+      <p class="footer-copyright" data-live-version="星甲娱乐 · {version} · 开源项目公开介绍">星甲娱乐 · v3.3.24 · 开源项目公开介绍</p>
+    </div>
+  </footer>
+
+  <div id="copy-status" class="sr-only" aria-live="polite"></div>
+</body>
+</html>

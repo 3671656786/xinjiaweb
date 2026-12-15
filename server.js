@@ -600,6 +600,9 @@ const server = app.listen(PORT, HOST, function () {
   refreshRelease(true);
   setInterval(function () { refreshRelease(false); }, CACHE_MS).unref();
 });
-server.on('error', function () {
-  fatal('端口不可用或服务启动失败');
+server.on('error', function (err) {
+  if (err && err.code === 'EADDRINUSE') {
+    fatal('端口 ' + PORT + ' 已被占用（可能有另一个实例在运行）。请先停止旧实例：pm2 stop xinjiaweb 或结束占用进程后再启动');
+  }
+  fatal('服务启动失败：' + ((err && err.code) || '未知错误'));
 });

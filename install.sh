@@ -108,8 +108,19 @@ fi
 
 mkdir -p logs
 
-# 5. pm2（可选）或直接启动
-if need pm2; then
+# 5. 启动：优先 pm2；启动前检测端口，避免重复启动抢占端口
+PORT_NUM=$(grep -E '^PORT=' .env 2>/dev/null | head -1 | cut -d= -f2)
+PORT_NUM=${PORT_NUM:-16328}
+port_busy() {
+  if need ss; then ss -ltn 2>/dev/null | grep -q ":$PORT_NUM ";
+  elif need netstat; then netstat -ltn 2>/dev/null | grep -q ":$PORT_NUM ";
+  else return 1; fi
+}
+
+if port_busy; then
+  log "端口 $PORT_NUM 已被占用（可能已有实例运行），跳过本次启动，避免端口冲突"
+  log "如需重启：pm2 restart xinjiaweb  或  ./onekey.sh"
+elif need pm2; then
   log "检测到 pm2，使用 pm2 启动"
   pm2 start ecosystem.config.js 2>/dev/null || pm2 restart xinjiaweb
 else

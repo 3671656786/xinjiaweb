@@ -108,14 +108,29 @@ async function main() {
       fs.mkdirSync(path.dirname(to), { recursive: true });
       fs.copyFileSync(path.join(ROOT, f), to);
     }
-    run('git', ['init', '-q'], { cwd: tmp });
-    run('git', ['add', '-A'], { cwd: tmp });
-    const cr = run('git', ['commit', '-q', '-m', `v${next} ${note}`], { cwd: tmp });
-    if (cr.status !== 0) { console.log('无代码变更需要提交'); return; }
     const token = getToken();
     if (!token) { console.log('未找到令牌，源码已准备但未推送。请配置 web.github-token'); return; }
     const url = REPO.replace('https://', `https://${token}@`);
-    const pr = run('git', ['push', '-f', url, 'HEAD:main'], { cwd: tmp });
+
+    // 关键：先克隆远程仓库（保留历史），用 git rm 清空旧版源码，再放入新文件，
+    // 最后普通 push（非 -f）。这样线上 install.sh 的 git pull --ff-only 能正常快进。
+    const cloneDir = tmp + '-git';
+    fs.mkdirSync(cloneDir, { recursive: true });
+    const cl = run('git', ['clone', '-q', url, cloneDir], { cwd: tmp });
+    if (cl.status !== 0) throw new Error('克隆远程仓库失败：' + String(cl.stderr || '').slice(0, 200).replace(new RegExp(token, 'g'), '***'));
+    // 清空索引（纯 git 索引操作，不触碰任何文件），随后复制新源码，
+    // git add -A 会自动把「仓库有、本地无」的旧文件标记为删除，保持源码与仓库一致。
+    run('git', ['read-tree', '--empty'], { cwd: cloneDir });
+    // 复制新源码
+    for (const f of files) {
+      const to = path.join(cloneDir, f);
+      fs.mkdirSync(path.dirname(to), { recursive: true });
+      fs.copyFileSync(path.join(ROOT, f), to);
+    }
+    run('git', ['add', '-A'], { cwd: cloneDir });
+    const cr = run('git', ['commit', '-q', '--allow-empty', '-m', `v${next} ${note}`], { cwd: cloneDir });
+    if (cr.status !== 0) { console.log('无代码变更需要提交'); return; }
+    const pr = run('git', ['push', 'origin', 'HEAD:main'], { cwd: cloneDir });
     if (pr.status !== 0) {
       console.error('推送失败:', String(pr.stderr || '').slice(0, 500).replace(new RegExp(token, 'g'), '***'));
       process.exit(1);

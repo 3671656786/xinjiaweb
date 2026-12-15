@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="星甲娱乐">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#0F766E"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M32 11 49 18v13c0 11-7.2 18-17 22-9.8-4-17-11-17-22V18l17-7Z"/>
+    <path d="m32 22 3 8 8 3-8 3-3 8-3-8-8-3 8-3 3-8Z"/>
+  </g>
+</svg>

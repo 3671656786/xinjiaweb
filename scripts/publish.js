@@ -1,0 +1,130 @@
+// scripts/publish.js —— 官网源码发布（只推源码+公告，不打压缩包）
+// 用法：
+//   node scripts/publish.js "本次公告内容"       自动升版本并发布
+//   node scripts/publish.js "公告" --version 1.2.0  指定版本
+// 令牌读取顺序：环境变量 GITHUB_TOKEN → .workbuddy/tools/web.github-token
+'use strict';
+const path = require('path');
+const fs = require('fs');
+const { spawnSync } = require('child_process');
+
+const ROOT = path.resolve(__dirname, '..');
+const TMP_ROOT = path.resolve(ROOT, '..', 'publish-tmp'); // 仓库相关临时文件统一放 .workbuddy
+const REPO = 'https://github.com/3671656786/xinjiaweb.git';
+const TOKEN_FILE = path.resolve(ROOT, '..', 'tools', 'web.github-token');
+
+function run(cmd, args, opts) {
+  return spawnSync(cmd, args, Object.assign({ cwd: ROOT, encoding: 'utf8', shell: false, windowsHide: true }, opts || {}));
+}
+function bump(v) {
+  const m = String(v).match(/^(\d+)\.(\d+)\.(\d+)$/);
+  if (!m) return '1.0.0';
+  let a = +m[1], b = +m[2], c = +m[3];
+  c++;
+  if (c >= 10) { c = 0; b++; }
+  if (b >= 10) { b = 0; a++; }
+  return `${a}.${b}.${c}`;
+}
+function getToken() {
+  if (process.env.GITHUB_TOKEN) return process.env.GITHUB_TOKEN.trim();
+  try { return fs.readFileSync(TOKEN_FILE, 'utf8').trim(); } catch (_) { return ''; }
+}
+
+// 创建 GitHub Release（只有公告正文，不上传任何压缩包）
+function createRelease(version, note, token) {
+  return new Promise(function (resolve) {
+    if (!token) return resolve(false);
+    const https = require('https');
+    const body = JSON.stringify({ tag_name: 'v' + version, name: 'v' + version + ' ' + note,
+      body: note + '\n\n源码直达：' + REPO.replace('.git', '') + '（git clone 拉取源码，无压缩包）',
+      draft: false, prerelease: false });
+    const req = https.request({
+      hostname: 'api.github.com', path: '/repos/3671656786/xinjiaweb/releases', method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + token, 'User-Agent': 'xinjiaweb-publish',
+        'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json',
+        'Content-Length': Buffer.byteLength(body) }
+    }, function (res) {
+      res.resume();
+      res.on('end', function () {
+        if (res.statusCode === 201) { console.log('已创建 GitHub Release v' + version); resolve(true); }
+        else if (res.statusCode === 422) { console.log('Release v' + version + ' 已存在，跳过'); resolve(true); }
+        else { console.log('Release 创建失败（HTTP ' + res.statusCode + '），源码推送不受影响'); resolve(false); }
+      });
+    });
+    req.setTimeout(15000, function () { req.destroy(new Error('timeout')); });
+    req.on('error', function () { console.log('Release 创建失败（网络原因），源码推送不受影响'); resolve(false); });
+    req.write(body);
+    req.end();
+  });
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const note = args.find((a) => !a.startsWith('--')) || '常规更新';
+  const vi = args.indexOf('--version');
+  const pkgFile = path.join(ROOT, 'package.json');
+  const pkg = JSON.parse(fs.readFileSync(pkgFile, 'utf8'));
+  const noBump = args.includes('--no-bump');
+  const next = noBump ? pkg.version : (vi > -1 ? args[vi + 1] : bump(pkg.version));
+  if (!/^\d+\.\d+\.\d+$/.test(next)) throw new Error('版本号格式必须为 *.*.*');
+  pkg.version = next;
+  fs.writeFileSync(pkgFile, JSON.stringify(pkg, null, 2) + '\n', 'utf8');
+
+  // 追加公告（--no-bump 时不重复写）
+  if (!noBump) {
+    const changeFile = path.join(ROOT, 'CHANGELOG.md');
+    let change = '';
+    try { change = fs.readFileSync(changeFile, 'utf8'); } catch (_) {}
+    const entry = `## v${next}\n- ${note}\n\n`;
+    fs.writeFileSync(changeFile, entry + change, 'utf8');
+    console.log(`版本 ${pkg.version} → ${next}`);
+    console.log('公告已写入 CHANGELOG.md');
+  } else {
+    console.log(`保持版本 ${next}（--no-bump）`);
+  }
+
+  // 初始化临时 git 仓库，只添加源码文件（不含 .env/node_modules/数据）
+  fs.mkdirSync(TMP_ROOT, { recursive: true });
+  const tmp = fs.mkdtempSync(path.join(TMP_ROOT, 'publish-'));
+  try {
+    // 发布专用排除表（与自动更新的 protectedPatterns 分开）：
+    // 只排除真正的数据/密钥/缓存；.env.example 是模板，必须上传供 install.sh 使用。
+    const protect = new Set(['.env', '.cache', '.git', 'node_modules', '.update-backup',
+      'publish-tmp', 'update-tmp', 'logs', 'sessions.json', '*.zip', '*.log']);
+    const files = [];
+    function walk(dir, base) {
+      for (const name of fs.readdirSync(dir)) {
+        const rel = base ? base + '/' + name : name;
+        if ([...protect].some((p) => p.endsWith('/*') ? rel.startsWith(p.slice(0, -1)) :
+          p.startsWith('*.') ? rel.endsWith(p.slice(1)) : rel === p || rel.startsWith(p + '/'))) continue;
+        const abs = path.join(dir, name);
+        if (fs.statSync(abs).isDirectory()) walk(abs, rel);
+        else files.push(rel);
+      }
+    }
+    walk(ROOT, '');
+    for (const f of files) {
+      const to = path.join(tmp, f);
+      fs.mkdirSync(path.dirname(to), { recursive: true });
+      fs.copyFileSync(path.join(ROOT, f), to);
+    }
+    run('git', ['init', '-q'], { cwd: tmp });
+    run('git', ['add', '-A'], { cwd: tmp });
+    const cr = run('git', ['commit', '-q', '-m', `v${next} ${note}`], { cwd: tmp });
+    if (cr.status !== 0) { console.log('无代码变更需要提交'); return; }
+    const token = getToken();
+    if (!token) { console.log('未找到令牌，源码已准备但未推送。请配置 web.github-token'); return; }
+    const url = REPO.replace('https://', `https://${token}@`);
+    const pr = run('git', ['push', '-f', url, 'HEAD:main'], { cwd: tmp });
+    if (pr.status !== 0) {
+      console.error('推送失败:', String(pr.stderr || '').slice(0, 500).replace(new RegExp(token, 'g'), '***'));
+      process.exit(1);
+    }
+    console.log(`已推送源码到 ${REPO} (main)，版本 v${next}`);
+    await createRelease(next, note, token);
+  } finally {
+    // 临时目录保留在 .workbuddy/publish-tmp/ 供核对，不做删除（避免权限拦截）
+  }
+}
+
+main().catch(function (e) { console.error('发布失败:', e.message); process.exit(1); });

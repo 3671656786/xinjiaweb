@@ -358,3 +358,69 @@
 .pp-new:active { background: var(--c-primary-100); }
 .pp-new svg { width: 16px; height: 16px; }
 @media (max-width: 359px) { .pp-new span { display: none; } .pp-new { padding: 0 10px; } }
+
+/* ============================================================
+   QQ 风格三栏布局 + 全屏折叠（新增，不破坏原有 pp-* 逻辑）
+   ============================================================ */
+.qq-shell {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+  background: var(--c-surface);
+  border: 1px solid var(--c-line);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.qq-sidebar { display: none; flex-direction: column; border-right: 1px solid var(--c-line-soft); background: var(--c-surface-soft); min-height: 0; }
+.qq-sidebar-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px; border-bottom: 1px solid var(--c-line-soft); }
+.qq-sidebar-head strong { font-size: 14px; color: var(--c-primary-800); }
+.qq-new { min-height: 36px; padding: 0 10px; border: 1px dashed var(--c-primary-400); border-radius: 999px; background: transparent; color: var(--c-primary-700); cursor: pointer; font: 500 12px var(--font-sans); display: inline-flex; align-items: center; gap: 4px; }
+.qq-new svg { width: 14px; height: 14px; }
+.qq-sidebar .pp-tabs { display: flex; flex-direction: column; overflow-y: auto; gap: 4px; padding: 8px; }
+.qq-sidebar-foot { margin-top: auto; padding: 10px 12px; border-top: 1px solid var(--c-line-soft); font-size: 12px; }
+.qq-sidebar-foot a { color: var(--c-primary-700); text-decoration: none; }
+
+.qq-chat { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.qq-chat-head { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--c-line-soft); }
+.qq-chat-title { font: 600 14px/1.4 var(--font-sans); color: var(--c-ink-800); }
+.qq-chat-hint { font: 400 11px/1.4 var(--font-sans); color: var(--c-ink-500); }
+.qq-chat-tools { margin-left: auto; display: flex; gap: 6px; }
+.qq-tool { min-height: 36px; min-width: 44px; padding: 0 8px; border: 1px solid var(--c-line-strong); border-radius: 8px; background: var(--c-surface); color: var(--c-ink-700); font: 500 12px var(--font-sans); cursor: pointer; }
+.qq-tool span { font-size: 11px; }
+.qq-tool:hover { border-color: var(--c-primary-500); color: var(--c-primary-700); }
+
+.qq-info { display: none; flex-direction: column; gap: 10px; padding: 12px; border-left: 1px solid var(--c-line-soft); background: var(--c-surface-soft); min-height: 0; overflow-y: auto; }
+.qq-info-card { padding: 10px; border: 1px solid var(--c-line-soft); border-radius: 10px; background: var(--c-surface); display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--c-ink-600); }
+.qq-info-card strong { color: var(--c-primary-800); font-size: 13px; }
+.qq-info-card code { font: 500 11px var(--font-mono); overflow-wrap: anywhere; }
+.qq-info-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.qq-info-actions .pp-btn { flex: 1 1 46%; min-height: 40px; font-size: 12px; }
+
+/* 快捷命令条 */
+.qq-quick { flex: 0 0 auto; padding: 8px 12px; border-top: 1px solid var(--c-line-soft); background: var(--c-primary-50); }
+.qq-quick-head { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--c-primary-800); }
+.qq-quick-add, .qq-quick-close { min-height: 32px; padding: 0 8px; border: 1px solid var(--c-line-strong); border-radius: 6px; background: var(--c-surface); color: var(--c-ink-700); font: 500 11px var(--font-sans); cursor: pointer; }
+.qq-quick-close { margin-left: auto; }
+.qq-quick-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; max-height: 96px; overflow-y: auto; }
+.qq-quick-chip { min-height: 32px; padding: 0 10px; border: 1px solid var(--c-primary-200); border-radius: 999px; background: var(--c-surface); color: var(--c-primary-800); font: 500 12px var(--font-sans); cursor: pointer; }
+.qq-quick-chip:hover { background: var(--c-primary-100); }
+.qq-quick-del { margin-left: 4px; color: var(--c-error); }
+.qq-quick-tip { margin: 6px 0 0; font-size: 11px; color: var(--c-ink-500); }
+
+/* 全屏体验：隐藏页头、规则区，三栏铺满视口 */
+.pp-page.pp-fullscreen { height: 100dvh; overflow: hidden; }
+.pp-page.pp-fullscreen .pp-header,
+.pp-page.pp-fullscreen .pp-rules { display: none !important; }
+.pp-page.pp-fullscreen .pp-main { padding: 0; gap: 0; max-width: none; }
+.pp-page.pp-fullscreen .qq-shell { height: 100dvh; border: 0; border-radius: 0; }
+
+@media (min-width: 900px) {
+  .qq-shell { grid-template-columns: 200px 1fr; }
+  .qq-sidebar { display: flex; }
+}
+@media (min-width: 1280px) {
+  .qq-shell { grid-template-columns: 220px 1fr 240px; }
+  .qq-info { display: flex; }
+}

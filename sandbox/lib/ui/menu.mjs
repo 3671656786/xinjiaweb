@@ -1,19 +1,19 @@
 // lib/ui/menu.mjs —— 3.0.0：主菜单 / 公告 / 指南 / 完整菜单；公告正文已拆到 lib/content/changelog/
-import { isOwner } from "./../admin/admin.mjs?v=v1797141465065";
-import { isGm } from "./../core/util.mjs?v=v1797141465065";
-import { S, dset, kfmt, n } from "./../core/base.mjs?v=v1797141465065";
-import { actBtn, btn, reply, row, 蓝字, 蓝字原文, 蓝链, 解析插件相对路径 } from "./../core/qq.mjs?v=v1797141465065";
-import { P } from "./../core/util.mjs?v=v1797141465065";
-import { 写自动, 自动索引, 读自动 } from "./../game/combat.mjs?v=v1797141465065";
-import { 灰块, 灰混 } from "./../game/cook.mjs?v=v1797141465065";
-import { attrs, pwrOf, 倍率说明, 全服倍率, 称号倍, 称号名, 称号徽标, 系统称号列表, 系统称号表 } from "./../game/player.mjs?v=v1797141465065";
-import { 星灵状态 } from "./../game/star.mjs?v=v1797141465065";
+import { isOwner } from "./../admin/admin.mjs?v=v1797483922351";
+import { isGm } from "./../core/util.mjs?v=v1797483922351";
+import { S, dset, kfmt, n } from "./../core/base.mjs?v=v1797483922351";
+import { actBtn, btn, reply, row, 蓝字, 蓝字原文, 蓝链, 解析插件相对路径 } from "./../core/qq.mjs?v=v1797483922351";
+import { P } from "./../core/util.mjs?v=v1797483922351";
+import { 写自动, 自动索引, 读自动 } from "./../game/combat.mjs?v=v1797483922351";
+import { 灰块, 灰混 } from "./../game/cook.mjs?v=v1797483922351";
+import { attrs, pwrOf, 倍率说明, 全服倍率, 称号倍, 称号名, 称号徽标, 系统称号列表, 系统称号表 } from "./../game/player.mjs?v=v1797483922351";
+import { 星灵状态 } from "./../game/star.mjs?v=v1797483922351";
 import fs from "node:fs";
-import { 更新日志 } from "./../content/changelog/index.mjs?v=v1797141465065";
+import { 更新日志 } from "./../content/changelog/index.mjs?v=v1797483922351";
 // 3.1.22：偏好总览 —— 汇总农田 / 药园 / 宠物三类偏好
-import { 读农田偏好 } from "./../game/farm.mjs?v=v1797141465065";
-import { 读药园 } from "./../game/herb.mjs?v=v1797141465065";
-import { 读宠物 } from "./../game/pet.mjs?v=v1797141465065";
+import { 读农田偏好 } from "./../game/farm.mjs?v=v1797483922351";
+import { 读药园 } from "./../game/herb.mjs?v=v1797483922351";
+import { 读宠物 } from "./../game/pet.mjs?v=v1797483922351";
 
 
 
@@ -178,7 +178,14 @@ export async function 使用指南(ctx, t, u, arg) {
 
 
 export function 读公告(ctx) {
-  const 条 = 更新日志.map((x) => ({ 标题: x.标题, 版本: x.版本, 正文: x.正文 }));
+  // 3.5.6-rc.3 修复：3.5.0 起的新格式公告用 { 版本, 类型, 说明, 新增… }，没有「标题」字段。
+  // 旧代码直接把 undefined 塞进 标题，总览页「条[i].标题.length」抛
+  // "Cannot read properties of undefined (reading 'length')"，整个更新公告菜单打不开。
+  // 在数据层统一兜底（与 公告详情() 第311行口径一致），总览/详情/拆段全部受益。
+  const 条 = 更新日志.map((x) => ({
+    ...x,
+    标题: x.标题 || ("v" + (x.版本 || "?") + (x["类型"] ? " · " + x["类型"] : ""))
+  }));
   try {
     // 3.1.7：更新公告与插件文档分离 —— 历史公告在 `更新公告.md`，
     //   `插件文档.md` 只留实装规则速查（不再混在一起，文档不再越堆越乱）。
@@ -199,9 +206,11 @@ export function 读公告(ctx) {
       }
       if (当前) 当前.正文.push(L);
     }
+    // 3.5.6-rc.3：保留条目全部字段（新增/优化/修复/类型…），否则新格式公告在详情页
+    //   第305行的「是否有新格式字段」判断永远为假，只能显示空正文。
     return 条.map((x) => ({
-      标题: x.标题,
-      版本: (x.标题.match(/^[0-9]+(?:\.[0-9]+)*/) || [""])[0],
+      ...x,
+      版本: x.版本 || (String(x.标题 || "").match(/^[0-9]+(?:\.[0-9]+)*/) || [""])[0],
       正文: (Array.isArray(x.正文) ? x.正文.join("\n") : String(x.正文 || "")).replace(/\n{3,}/g, "\n\n").replace(/<!--PAGE-->/g, "").trim()
     }));
   } catch (e) { return 条; }

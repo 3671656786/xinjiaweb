@@ -2,7 +2,7 @@
  * 星甲娱乐官网 · 在线体验「按设备码」服务器存档
  * -------------------------------------------------------------
  * · 每个设备码一个独立目录，互不干扰；设备码可换设备使用（数据跟随设备码）
- * · 超过 48 小时无任何「互动」才删除：聊天、上传、下载、清除文件都算互动并续期
+ * · 超过 72 小时无任何「互动」才删除：聊天、上传、下载、清除文件都算互动并续期
  * · 每设备上限 5MB，超出可删除部分域（金币/背包/股票等）或全部
  * · 浏览器 localStorage 永久保留；服务器存档是跨设备可携带备份
  * · 手动上传的文件默认「不自动同步」：需用户手动开启同步后，聊天产生的状态才继续写回服务器
@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const SAVE_ROOT = path.join(process.cwd(), '.cache', 'play-saves');
-const TTL_MS = 48 * 60 * 60 * 1000;
+const TTL_MS = 72 * 60 * 60 * 1000;
 const MAX_BYTES = 5 * 1024 * 1024;
 const DEVICE_RE = /^[A-Za-z0-9_-]{8,64}$/;
 
@@ -170,7 +170,7 @@ export function setAutoSync(deviceId, enabled) {
   return { ok: true, autoSync: meta.autoSync };
 }
 
-/** 定时清理：最后一次互动超过 48 小时 → 删除 */
+/** 定时清理：最后一次互动超过 72 小时 → 删除 */
 export function cleanupExpired() {
   let removed = 0;
   try {

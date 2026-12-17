@@ -117,7 +117,7 @@ export function isUpdating() { return updating; }
 export function setUpdating(v) { updating = !!v; }
 
 export function getSandboxInfo() {
-  return { version, changelogCount: changelog.length };
+  return { version, changelogCount: changelog.length, playerKey: 体验者OPENID };
 }
 
 export function getChangelog() {

@@ -115,8 +115,11 @@ async function main() {
     // 关键：先克隆远程仓库（保留历史），用 git rm 清空旧版源码，再放入新文件，
     // 最后普通 push（非 -f）。这样线上 install.sh 的 git pull --ff-only 能正常快进。
     const cloneDir = tmp + '-git';
-    fs.mkdirSync(cloneDir, { recursive: true });
-    const cl = run('git', ['clone', '-q', url, cloneDir], { cwd: tmp });
+    // 优先完整克隆（浅克隆在部分网络下 index-pack 失败）；失败再试浅克隆
+    let cl = run('git', ['clone', '-q', '--branch', 'main', url, cloneDir], { cwd: tmp });
+    if (cl.status !== 0) {
+      cl = run('git', ['clone', '-q', '--depth', '1', '--branch', 'main', url, cloneDir], { cwd: tmp });
+    }
     if (cl.status !== 0) throw new Error('克隆远程仓库失败：' + String(cl.stderr || '').slice(0, 200).replace(new RegExp(token, 'g'), '***'));
     // 清空索引（纯 git 索引操作，不触碰任何文件），随后复制新源码，
     // git add -A 会自动把「仓库有、本地无」的旧文件标记为删除，保持源码与仓库一致。

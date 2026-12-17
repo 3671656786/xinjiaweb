@@ -1,45 +1,45 @@
 // lib/core/router.mjs —— 由 index.mjs 拆分（3.0.0）；本文件只放该模块自己的实现，跨模块依赖见顶部 import。
-import { announce, banListPanel, banOne, giveTo, groupInfo, groupPanel, isOwner, logPanel, menuBtn, ownerList, ownerMenu, ownersPanel, recallOne, resetPlayer, resetTasks, setField, statsPanel, viewPlayer, welcomeToggle, 写控制台配置, 字段定义, 软重启, 运行状态面板, 控制台诊断, 药田管理面板, 药田改田, 药田开垦, 塔进度面板, 指令总览面板, 重置天下楼确认, 执行管理危险 } from "./../admin/admin.mjs?v=v1797141465065";
+import { announce, banListPanel, banOne, giveTo, groupInfo, groupPanel, isOwner, logPanel, menuBtn, ownerList, ownerMenu, ownersPanel, recallOne, resetPlayer, resetTasks, setField, statsPanel, viewPlayer, welcomeToggle, 写控制台配置, 字段定义, 软重启, 运行状态面板, 控制台诊断, 药田管理面板, 药田改田, 药田开垦, 塔进度面板, 指令总览面板, 重置天下楼确认, 执行管理危险 } from "./../admin/admin.mjs?v=v1797483922351";
 // 3.1.19：群管功能（仿照示例机器人）
-import { 群管帮助, 入群申请列表, 处理单条入群, 批量处理入群, 禁言成员, 解禁成员, 禁言状态, 进退群通知开关, 基础群管, 入群验证, 撤回系统, 违禁系统, 运营数据, 入群审核面板, 踢人成员, 群成员列表 } from "./../admin/group-mgr.mjs?v=v1797141465065";
+import { 群管帮助, 入群申请列表, 处理单条入群, 批量处理入群, 禁言成员, 解禁成员, 禁言状态, 进退群通知开关, 基础群管, 入群验证, 撤回系统, 违禁系统, 运营数据, 入群审核面板, 踢人成员, 群成员列表 } from "./../admin/group-mgr.mjs?v=v1797483922351";
 // 3.2.0：绑定账号（QQ号 ↔ openid，解锁群管功能）
-import { 绑定账号, 绑定确认, 绑定校验, 绑定列表, 查号, 绑定重登, 读绑定byOpenid } from "./../admin/bind.mjs?v=v1797141465065";
-import { 修改属性面板, 改属性, 是最高权限, 清空修改 } from "./../admin/edit.mjs?v=v1797141465065";
-import { NW, S, dget, dn, ds, dset, kfmt, pushLog, 最高权限者 } from "././base.mjs?v=v1797141465065";
-import { actBtn, btn, reply, row, 蓝链 } from "././qq.mjs?v=v1797141465065";
-import { P, uid } from "././util.mjs?v=v1797141465065";
-import { allyDaily, allyWar, bankMove, bankPanel, claimWar, donateAlly, giftCoin, giftItem, joinAlly, leaveAlly, rankPanel, socialAlly, viewAlly, 星核商店面板 } from "./../game/alliance.mjs?v=v1797141465065";
-import { casinoBet, casinoPanel, dice, explore, fish, gacha, mine, wheel, work } from "./../game/casual.mjs?v=v1797141465065";
-import { 一键出招, 停止出招, 出招详情面板, 开战, 快速出招已移除, 战斗行动, 战斗记录, 战斗面板, 时长换次数, 自动时长上限毫秒, 解析挑战时长, 解析出招策略 } from "./../game/combat.mjs?v=v1797141465065";
-import { 做菜, 做菜面板, 兑金币, 加点, 加点面板, 升级面板, 技能面板, 职业面板, 转职, 灰块, 灰混 } from "./../game/cook.mjs?v=v1797141465065";
-import { 世界资金面板, 信用分面板, 信用拦截, 官方群面板, 捐款, 贷款信息面板, 贷款申请, 贷款还款, 分期贷款申请 } from "./../game/credit.mjs?v=v1797141465065";
-import { 副本总览, 副本详情面板, 商店表, 商店购买, 商店面板, 开始一键挑战, 打坐面板, 经验面板, 队伍挑战 } from "./../game/dungeon.mjs?v=v1797141465065";
-import { buyItem, exchangeItem, hallBuy, hallCancel, hallMine, hallPanel, hallPut, rob, 商店搜索, 股票买入, 股票卖出, 股票面板 } from "./../game/econ.mjs?v=v1797141465065";
-import { 一键整理, 一键穿最强, 分解装备, 升级装备, 卖物品, 快速卖, 我背包件数, 清理残留, 穿装备, 背包面板, 分类背包面板, 脱装备, 装备面板, 转移升级 } from "./../game/equip.mjs?v=v1797141465065";
-import { 一键种菜, 催熟, 农场面板, 农田升级, 农田面板, 农田详情面板, 卖作物, 收获, 种植, 菜谱, 农田浇水, 农田偏好 } from "./../game/farm.mjs?v=v1797141465065";
-import { 更新插件, 更新数据, 更新确认, 更新执行, 更新源, 更新测速, 更新测所选, 更新版本, 更新公告某版本, 更新令牌, 重载自己 } from "./../game/update-ui.mjs?v=v1797141465065";
-import { 药园一键收, 药园买种, 药园升级, 药园取, 药园服用, 药园帮助, 药园开垦, 药园收, 药园种子, 药园炼, 药园种, 药园药柜, 药园药方, 药园面板, 药园浇水, 药园偏好 } from "./../game/herb.mjs?v=v1797141465065";
-import { 宠物面板, 宠物领养, 宠物出战, 宠物休息, 宠物喂食, 宠物帮助, 宠物小屋, 小屋建造, 宠物买食, 宠物存作物, 宠物自动喂, 宠物存钱, 宠物允许购买, 宠物金库, 宠物播种偏好, 宠物金库开关 } from "./../game/pet.mjs?v=v1797141465065";
-import { 婚姻面板, 婚姻帮助, 送花, 求婚, 答应求婚, 拒绝求婚, 离婚 } from "./../game/marriage.mjs?v=v1797141465065";
-import { allItems, attrs, byGid, ensureAcc, gid, hasAcc, hasItem, pText, pwrOf, takeItem, 我的道具集, 改编号, 称号徽标, 称号表, 设称号, 手动升级, 累计经验需求 } from "./../game/player.mjs?v=v1797141465065";
-import { dgFind, doSign, guideClaim, guidePanel, tClaim, tPanel } from "./../game/progress.mjs?v=v1797141465065";
-import { PVP发起, PVP取消, PVP响应, PVP行动, PVP进行中, nickHistory, noteNick, queryId, queryUser, rankShow } from "./../game/pvp.mjs?v=v1797141465065";
-import { USE_DEFAULT, doRebirth, doRegister, doStrengthen, useItem, 使用蓝药, 开始修甲, 结算修甲, 装备定义 } from "./../game/rebirth.mjs?v=v1797141465065";
-import { 悬赏面板, 悬赏领取, 星灵升级, 星灵面板 } from "./../game/star.mjs?v=v1797141465065";
-import { 创建队伍, 加入队伍, 加入队伍按编号, 退出队伍, 队伍面板 } from "./../game/team.mjs?v=v1797141465065";
-import { 天下楼帮助, 天下楼开战, 天下楼面板, 重置天下楼 } from "./../game/tower.mjs?v=v1797141465065";
-import { 英文时长转中文, 译指令 } from "./../game/translate.mjs?v=v1797141465065";
-import { biliDo, musicCmd, musicMenu } from "./../media/music.mjs?v=v1797141465065";
+import { 绑定账号, 绑定确认, 绑定校验, 绑定列表, 查号, 绑定重登, 读绑定byOpenid } from "./../admin/bind.mjs?v=v1797483922351";
+import { 修改属性面板, 改属性, 是最高权限, 清空修改 } from "./../admin/edit.mjs?v=v1797483922351";
+import { NW, S, dget, dn, ds, dset, kfmt, pushLog, 最高权限者 } from "././base.mjs?v=v1797483922351";
+import { actBtn, btn, reply, row, 蓝链 } from "././qq.mjs?v=v1797483922351";
+import { P, uid } from "././util.mjs?v=v1797483922351";
+import { allyDaily, allyWar, bankMove, bankPanel, claimWar, donateAlly, giftCoin, giftItem, joinAlly, leaveAlly, rankPanel, socialAlly, viewAlly, 星核商店面板 } from "./../game/alliance.mjs?v=v1797483922351";
+import { casinoBet, casinoPanel, dice, explore, fish, gacha, mine, wheel, work } from "./../game/casual.mjs?v=v1797483922351";
+import { 一键出招, 停止出招, 出招详情面板, 开战, 快速出招已移除, 战斗行动, 战斗记录, 战斗面板, 时长换次数, 自动时长上限毫秒, 解析挑战时长, 解析出招策略 } from "./../game/combat.mjs?v=v1797483922351";
+import { 做菜, 做菜面板, 兑金币, 加点, 加点面板, 升级面板, 技能面板, 职业面板, 转职, 灰块, 灰混 } from "./../game/cook.mjs?v=v1797483922351";
+import { 世界资金面板, 信用分面板, 信用拦截, 官方群面板, 捐款, 贷款信息面板, 贷款申请, 贷款还款, 分期贷款申请 } from "./../game/credit.mjs?v=v1797483922351";
+import { 副本总览, 副本详情面板, 商店表, 商店购买, 商店面板, 开始一键挑战, 打坐面板, 经验面板, 队伍挑战 } from "./../game/dungeon.mjs?v=v1797483922351";
+import { buyItem, exchangeItem, hallBuy, hallCancel, hallMine, hallPanel, hallPut, rob, 商店搜索, 股票买入, 股票卖出, 股票面板 } from "./../game/econ.mjs?v=v1797483922351";
+import { 一键整理, 一键穿最强, 分解装备, 升级装备, 卖物品, 快速卖, 我背包件数, 清理残留, 穿装备, 背包面板, 分类背包面板, 脱装备, 装备面板, 转移升级 } from "./../game/equip.mjs?v=v1797483922351";
+import { 一键种菜, 催熟, 农场面板, 农田升级, 农田面板, 农田详情面板, 卖作物, 收获, 种植, 菜谱, 农田浇水, 农田偏好 } from "./../game/farm.mjs?v=v1797483922351";
+import { 更新插件, 更新数据, 更新确认, 更新执行, 更新源, 更新测速, 更新测所选, 更新版本, 更新公告某版本, 更新令牌, 重载自己 } from "./../game/update-ui.mjs?v=v1797483922351";
+import { 药园一键收, 药园买种, 药园升级, 药园取, 药园服用, 药园帮助, 药园开垦, 药园收, 药园种子, 药园炼, 药园种, 药园药柜, 药园药方, 药园面板, 药园浇水, 药园偏好 } from "./../game/herb.mjs?v=v1797483922351";
+import { 宠物面板, 宠物领养, 宠物出战, 宠物休息, 宠物喂食, 宠物帮助, 宠物小屋, 小屋建造, 宠物买食, 宠物存作物, 宠物自动喂, 宠物存钱, 宠物允许购买, 宠物金库, 宠物播种偏好, 宠物金库开关 } from "./../game/pet.mjs?v=v1797483922351";
+import { 婚姻面板, 婚姻帮助, 送花, 求婚, 答应求婚, 拒绝求婚, 离婚 } from "./../game/marriage.mjs?v=v1797483922351";
+import { allItems, attrs, byGid, ensureAcc, gid, hasAcc, hasItem, pText, pwrOf, takeItem, 我的道具集, 改编号, 称号徽标, 称号表, 设称号, 手动升级, 累计经验需求 } from "./../game/player.mjs?v=v1797483922351";
+import { dgFind, doSign, guideClaim, guidePanel, tClaim, tPanel } from "./../game/progress.mjs?v=v1797483922351";
+import { PVP发起, PVP取消, PVP响应, PVP行动, PVP进行中, nickHistory, noteNick, queryId, queryUser, rankShow } from "./../game/pvp.mjs?v=v1797483922351";
+import { USE_DEFAULT, doRebirth, doRegister, doStrengthen, useItem, 使用蓝药, 开始修甲, 结算修甲, 装备定义 } from "./../game/rebirth.mjs?v=v1797483922351";
+import { 悬赏面板, 悬赏领取, 星灵升级, 星灵面板 } from "./../game/star.mjs?v=v1797483922351";
+import { 创建队伍, 加入队伍, 加入队伍按编号, 退出队伍, 队伍面板 } from "./../game/team.mjs?v=v1797483922351";
+import { 天下楼帮助, 天下楼开战, 天下楼面板, 重置天下楼 } from "./../game/tower.mjs?v=v1797483922351";
+import { 英文时长转中文, 译指令 } from "./../game/translate.mjs?v=v1797483922351";
+import { biliDo, musicCmd, musicMenu } from "./../media/music.mjs?v=v1797483922351";
 // 3.3.0：多平台链接解析（星甲解析 + 群自动解析开关）
-import { 发解析结果, 自动解析开关, 解析帮助 } from "./../media/parseCmd.mjs?v=v1797141465065";
+import { 发解析结果, 自动解析开关, 解析帮助 } from "./../media/parseCmd.mjs?v=v1797483922351";
 import { 强制绑定开, 设强制绑定, 未知提示开, 未知提示全局开, 未知提示群设, 设未知提示全局, 设未知提示群, 清未知提示群 } from "./../game/开关.mjs?v=v1796448052432";
 import { 检查昵称 } from "./../content/违禁词.mjs?v=v1796479066965";
-import { isGm } from "./../core/util.mjs?v=v1797141465065";
+import { isGm } from "./../core/util.mjs?v=v1797483922351";
 // 3.3.5：群级免前缀 / 免绑定开关
-import { 群开关命令, 免绑定开 } from "./../admin/group-switch.mjs?v=v1797141465065";
+import { 群开关命令, 免绑定开 } from "./../admin/group-switch.mjs?v=v1797483922351";
 import { 图片开关命令 } from "./../game/图片开关.mjs?v=v1796572723940";
-import { battle, fortune, gate, superpower, 发属性卡, 属性面板, 运势原图 } from "./../ui/card.mjs?v=v1797141465065";
-import { mainMenu, 使用指南, 公告详情, 完整指令菜单, 完整菜单, 我的称号面板, 星甲菜单, 更新公告, 偏好总览 } from "./../ui/menu.mjs?v=v1797141465065";
+import { battle, fortune, gate, superpower, 发属性卡, 属性面板, 运势原图 } from "./../ui/card.mjs?v=v1797483922351";
+import { mainMenu, 使用指南, 公告详情, 完整指令菜单, 完整菜单, 我的称号面板, 星甲菜单, 更新公告, 偏好总览 } from "./../ui/menu.mjs?v=v1797483922351";
 import fs from "node:fs";
 
 
@@ -533,7 +533,9 @@ export async function dispatch(ctx, ses, m0) {
   { const zz = m.match(/^更新到\s*#?\s*v?([0-9]+\.[0-9]+(?:\.[0-9]+)?(?:-[0-9A-Za-z.]+)?)$/); if (zz) { await 更新插件(ctx, t, u, ev, zz[1]); return true; } }
   { const zz = m.match(/^更新版本\s*#?\s*([0-9]{1,2})$/); if (zz) { await 更新版本(ctx, t, u, ev, zz[1]); return true; } }
   if (m === "更新版本" || m === "版本列表" || m === "历史版本") { await 更新版本(ctx, t, u, ev, 1); return true; }
-  { const zz = m.match(/^更新公告v\s*#?\s*v?([0-9]+\.[0-9]+(?:\.[0-9]+)?)$/i); if (zz) { await 更新公告某版本(ctx, t, u, ev, zz[1]); return true; } }
+  // 3.5.6-rc.5：与「更新到」正则保持一致，支持预发布版本号（3.5.6-rc.4）——
+  // 版本列表里的「公告」蓝链会发「更新公告v 3.5.6-rc.4」，旧正则只认三段数字导致未识别。
+  { const zz = m.match(/^更新公告v\s*#?\s*v?([0-9]+\.[0-9]+(?:\.[0-9]+)?(?:-[0-9A-Za-z.]+)?)$/i); if (zz) { await 更新公告某版本(ctx, t, u, ev, zz[1]); return true; } }
   { const zz = m.match(/^更新源\s*#?\s*(\S+)$/); if (zz) { await 更新源(ctx, t, u, ev, zz[1]); return true; } }
   if (m === "更新源" || m === "下载源" || m === "切换下载源") { await 更新源(ctx, t, u, ev, ""); return true; }
   // 3.1.8：GitHub API 令牌（解除 60 次/小时限流）

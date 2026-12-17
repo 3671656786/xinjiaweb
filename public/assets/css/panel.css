@@ -1,4 +1,6 @@
 /* 管理面板样式（移动端优先，复用 style.css 变量） */
+/* 关键：hidden 属性必须优先于 .pl-login-wrap/.pl-shell 的 display，否则登录后界面不切换 */
+[hidden] { display: none !important; }
 .pl-body { margin: 0; background: var(--c-canvas); color: var(--c-ink-900); font: 400 14px/1.6 var(--font-sans); }
 .pl-login-wrap { min-height: 100dvh; display: grid; place-items: center; padding: 20px; }
 .pl-login { width: 100%; max-width: 380px; padding: 28px; background: var(--c-surface); border: 1px solid var(--c-line); border-radius: 16px; }

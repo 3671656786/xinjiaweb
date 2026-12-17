@@ -86,56 +86,93 @@
       });
   }
 
-  // 两区共用渲染顺序：escapeHtml → 标题 → 列表 → 加粗 → 行内代码 → 链接 → 换行
+  // 公告渲染：支持 #/##/### 标题、表格、图片徽章、details 折叠、列表、粗体/代码/链接。
+  // 安全：先 escapeHtml，复杂结构用占位符白名单还原，绝不回灌用户原始标签。
   function renderMarkdown(raw, headingToken, headingClass) {
+    var store = [];
+    function ph(html) { var k = '\u0000PH' + store.length + '\u0000'; store.push(html); return k; }
     var lines = escapeHtml(raw).split(/\r?\n/);
-    var headingRe = headingToken === '###' ? /^###\s+(.+)$/ : /^##\s+(.+)$/;
     var out = '';
-    var inParagraph = false;
-    var paragraphLines = 0;
-    var listKind = null;
+    var inParagraph = false, paragraphLines = 0, listKind = null;
+    var inDetails = false;
+    var tableRows = null;
 
-    function closeParagraph() {
-      if (inParagraph) { out += '</p>'; inParagraph = false; paragraphLines = 0; }
-    }
-    function closeList() {
-      if (listKind) { out += '</' + listKind + '>'; listKind = null; }
+    function closeParagraph() { if (inParagraph) { out += '</p>'; inParagraph = false; paragraphLines = 0; } }
+    function closeList() { if (listKind) { out += '</' + listKind + '>'; listKind = null; } }
+    function closeTable() {
+      if (!tableRows) return;
+      if (tableRows.length) {
+        out += '<div class="log-md-table-wrap"><table class="log-md-table"><tbody>';
+        tableRows.forEach(function (cells, i) {
+          out += '<tr>' + cells.map(function (c) {
+            return (i === 0 ? '<th>' : '<td>') + renderInline(c) + (i === 0 ? '</th>' : '</td>');
+          }).join('') + '</tr>';
+        });
+        out += '</tbody></table></div>';
+      }
+      tableRows = null;
     }
 
     lines.forEach(function (line) {
-      var match = line.match(headingRe);
-      if (match) {
-        closeList();
-        closeParagraph();
-        out += '<div class="' + headingClass + '">' + renderInline(match[1]) + '</div>';
+      // details/summary 折叠块（仅白名单标签；支持 <details><summary>…</summary> 同行写法）
+      var ds = line.match(/^\s*&lt;details&gt;\s*&lt;summary&gt;([\s\S]*?)&lt;\/summary&gt;\s*$/);
+      if (ds) {
+        closeList(); closeParagraph(); closeTable();
+        out += ph('<details class="log-md-details"><summary>' + renderInline(ds[1]) + '</summary>');
+        inDetails = true; return;
+      }
+      if (/^\s*&lt;details&gt;\s*$/.test(line)) { closeList(); closeParagraph(); closeTable(); out += ph('<details class="log-md-details">'); inDetails = true; return; }
+      if (/^\s*&lt;\/details&gt;\s*$/.test(line)) { if (inDetails) { out += ph('</details>'); inDetails = false; } return; }
+      var sm = line.match(/^\s*&lt;summary&gt;([\s\S]*?)&lt;\/summary&gt;\s*$/);
+      if (sm) { out += ph('<summary>' + renderInline(sm[1]) + '</summary>'); return; }
+
+      // 标题：# / ## / ### 都识别（headingToken 决定用哪个 class 强调）
+      var hm = line.match(/^\s*(#{1,3})\s+(.+)$/);
+      if (hm) {
+        closeList(); closeParagraph(); closeTable();
+        out += '<div class="' + headingClass + (hm[1].length > 2 ? ' log-md-h3' : '') + '">' + renderInline(hm[2]) + '</div>';
         return;
       }
-      match = line.match(/^\s*\d+\.\s+(.+)$/);
-      var kind = match ? 'ol' : null;
-      if (!match) {
-        match = line.match(/^\s*[-*]\s+(.+)$/);
-        if (match) kind = 'ul';
+
+      // 表格行：| a | b |（分隔行 |---|---| 跳过）
+      if (/^\s*\|.*\|\s*$/.test(line)) {
+        var cells = line.trim().replace(/^\||\|$/g, '').split('|').map(function (c) { return c.trim(); });
+        if (cells.every(function (c) { return /^:?-+:?$/.test(c); })) return; // 分隔行
+        closeList(); closeParagraph();
+        if (!tableRows) tableRows = [];
+        tableRows.push(cells);
+        return;
       }
+      closeTable();
+
+      // 图片徽章：![alt](https://url)
+      var im = line.match(/^\s*!\[([^\]]*)\]\((https:\/\/[^\s)]+)\)\s*$/);
+      if (im) {
+        closeList(); closeParagraph();
+        out += ph('<div class="log-md-badges"><img src="' + im[2] + '" alt="' + im[1] + '" loading="lazy"></div>');
+        return;
+      }
+
+      var match = line.match(/^\s*\d+\.\s+(.+)$/);
+      var kind = match ? 'ol' : null;
+      if (!match) { match = line.match(/^\s*[-*]\s+(.+)$/); if (match) kind = 'ul'; }
       if (match) {
         closeParagraph();
         if (listKind !== kind) { closeList(); out += '<' + kind + '>'; listKind = kind; }
         out += '<li>' + renderInline(match[1]) + '</li>';
         return;
       }
-      if (!line.trim()) {
-        closeList();
-        closeParagraph();
-        return;
-      }
+      if (!line.trim()) { closeList(); closeParagraph(); return; }
       closeList();
       if (!inParagraph) { out += '<p>'; inParagraph = true; paragraphLines = 0; }
       out += (paragraphLines > 0 ? '<br>' : '') + renderInline(line);
       paragraphLines++;
     });
 
-    closeList();
-    closeParagraph();
-    return out;
+    closeTable(); closeList(); closeParagraph();
+    return out.replace(/\u0000(PH\d+)\u0000/g, function (all, key) {
+      return store[parseInt(key.slice(2), 10)] || '';
+    });
   }
 
   /* ---- QQ 风格渲染（仅在线体验区使用） ------------------------
@@ -265,15 +302,20 @@
     return latestPromise;
   }
 
-  // 代理下载：用最新资产的真实 URL 拼本站内置代理
+  // 代理下载：代码包 / 数据包分别用最新资产 URL 拼本站内置代理
   (function initProxyDownload() {
-    var link = document.getElementById('download-proxy');
-    if (!link) return;
+    var pairs = [
+      [document.getElementById('download-code'), 'downloadCodeUrl'],
+      [document.getElementById('download-data'), 'downloadDataUrl']
+    ];
     getLatestInfo().then(function (info) {
-      if (!info || !info.downloadUrl) return;
-      link.href = '/api/download?url=' + encodeURIComponent(info.downloadUrl);
-      link.removeAttribute('target');
-      link.removeAttribute('rel');
+      pairs.forEach(function (p) {
+        var link = p[0], key = p[1];
+        if (!link || !info || !info[key]) return;
+        link.href = '/api/download?url=' + encodeURIComponent(info[key]);
+        link.removeAttribute('target');
+        link.removeAttribute('rel');
+      });
     }).catch(function () {});
   })();
 
@@ -1433,9 +1475,9 @@
       return fetch('/api/play/save?deviceId=' + encodeURIComponent(deviceId), { credentials: 'same-origin' })
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (data) {
-          if (!data || !data.ok) { usageEl.textContent = '服务器存档：0 B / 1 MB'; return; }
+          if (!data || !data.ok) { usageEl.textContent = '服务器存档：0 B / 5 MB'; return; }
           var pct = Math.min(100, Math.round(data.bytes / LIMIT * 100));
-          usageEl.textContent = '服务器存档：' + fmtBytes(data.bytes) + ' / 1 MB（' + pct + '%）' +
+          usageEl.textContent = '服务器存档：' + fmtBytes(data.bytes) + ' / 5 MB（' + pct + '%）' +
             (data.expired ? ' · 已过期，可上传恢复' : '');
         })
         .catch(function () { usageEl.textContent = '服务器存档：读取失败'; });

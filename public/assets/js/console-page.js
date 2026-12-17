@@ -7,6 +7,7 @@
   var SYNC_KEY = 'xjyl_auto_sync_v1';
   var LIMIT = 5 * 1024 * 1024;
   var deviceId = '';
+  var playerKey = '6E0B188704AC0611617425B687DB9034'; // 兜底：与沙箱体验者 openid 一致
   var devEl = document.getElementById('cc-device');
   var statusEl = document.getElementById('cc-status');
   var usageEl = document.getElementById('cc-usage');
@@ -76,7 +77,8 @@
     document.getElementById('cc-core').value = readNumber(state, 'core');
   }
   function applyForm(state) {
-    var u = '体验用户';
+    // 与在线体验使用同一玩家 key（体验者 openid），否则体验页读不到控制台写入的数值
+    var u = playerKey;
     function setVal(path, value) {
       var o = state[path] && typeof state[path] === 'object' ? state[path] : {};
       o[u] = value;
@@ -101,6 +103,10 @@
   }
 
   deviceId = getDeviceId();
+  fetch('/api/play/info', { credentials: 'same-origin' })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (info) { if (info && info.playerKey) playerKey = info.playerKey; })
+    .catch(function () {});
   devEl.textContent = deviceId;
   paintSync(readAutoSync());
   fillForm(localState());

@@ -386,9 +386,9 @@
     fetch('/api/play/save?deviceId=' + encodeURIComponent(deviceId), { credentials: 'same-origin' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) {
-        if (!data || !data.ok) { usageEl.textContent = '服务器存档：0 B / 1 MB'; return; }
+        if (!data || !data.ok) { usageEl.textContent = '服务器存档：0 B / 5 MB'; return; }
         var pct = Math.min(100, Math.round(data.bytes / LIMIT * 100));
-        usageEl.textContent = '服务器存档：' + fmtBytes(data.bytes) + ' / 1 MB（' + pct + '%）';
+        usageEl.textContent = '服务器存档：' + fmtBytes(data.bytes) + ' / 5 MB（' + pct + '%）';
       })
       .catch(function () { usageEl.textContent = '服务器存档：读取失败'; });
   }
@@ -570,4 +570,96 @@
       .then(function (data) { saveAnnounce('已删除：' + scope + '（' + (data.removed ? data.removed.length : 'all') + ' 项）'); refreshUsage(); })
       .catch(function (e) { saveAnnounce('删除失败：' + (e.message || '未知错误')); });
   });
+
+  /* ---------- QQ 风格：全屏折叠 + 快捷命令（≤50，云端按设备码保存） ---------- */
+  (function initQQExtras() {
+    var QUICK_KEY = 'xjyl_pp_quick_v1';
+    var QUICK_MAX = 50;
+    var page = document.body;
+    var quickBox = document.getElementById('qq-quick');
+    var quickList = document.getElementById('qq-quick-list');
+    var input = document.getElementById('pp-input');
+    if (!page || !quickBox || !quickList || !input) return;
+
+    // 全屏切换
+    var fullBtn = document.getElementById('qq-full');
+    if (fullBtn) fullBtn.addEventListener('click', function () {
+      var on = page.classList.toggle('pp-fullscreen');
+      fullBtn.setAttribute('aria-label', on ? '退出全屏' : '切换全屏体验');
+      fullBtn.title = on ? '退出全屏' : '全屏体验';
+      fullBtn.querySelector('span').textContent = on ? '退出' : '全屏';
+    });
+
+    // 快捷命令：本地 + 云端（复用存档 state 的 quick 字段）
+    var quicks = [];
+    try {
+      var raw = JSON.parse(localStorage.getItem(QUICK_KEY) || '[]');
+      if (Array.isArray(raw)) quicks = raw.filter(function (x) { return typeof x === 'string'; }).slice(0, QUICK_MAX);
+    } catch (_) {}
+
+    function persistLocal() { try { localStorage.setItem(QUICK_KEY, JSON.stringify(quicks)); } catch (_) {} }
+    function persistCloud() {
+      if (!readAutoSync()) return;
+      var st = readState();
+      st['xjyl/快捷命令.json'] = { [deviceId]: quicks.slice() };
+      writeState(st);
+      fetch('/api/play/save', {
+        method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deviceId: deviceId, state: st })
+      }).catch(function () {});
+    }
+    function renderQuick() {
+      quickList.textContent = '';
+      quicks.forEach(function (cmd, i) {
+        var chip = document.createElement('button');
+        chip.type = 'button'; chip.className = 'qq-quick-chip'; chip.textContent = cmd;
+        chip.title = '点击填入：' + cmd;
+        chip.addEventListener('click', function () {
+          input.value = cmd; input.focus();
+          saveAnnounce('已填入快捷命令：' + cmd);
+        });
+        var del = document.createElement('span');
+        del.className = 'qq-quick-del'; del.textContent = '✕'; del.setAttribute('role', 'button');
+        del.setAttribute('aria-label', '删除快捷命令');
+        del.addEventListener('click', function (e) {
+          e.stopPropagation(); quicks.splice(i, 1); persistLocal(); persistCloud(); renderQuick();
+        });
+        chip.appendChild(del);
+        quickList.appendChild(chip);
+      });
+      var tip = document.getElementById('qq-quick-tip');
+      if (tip) tip.textContent = quicks.length + '/' + QUICK_MAX + ' 个；点击即填入输入框，支持云端保存（按设备码）。';
+    }
+    function addQuick() {
+      var v = String(input.value || '').trim();
+      if (!v) { saveAnnounce('请先在输入框输入命令'); return; }
+      if (quicks.indexOf(v) > -1) { saveAnnounce('该命令已存在'); return; }
+      if (quicks.length >= QUICK_MAX) { saveAnnounce('快捷命令最多 ' + QUICK_MAX + ' 个'); return; }
+      quicks.push(v); persistLocal(); persistCloud(); renderQuick();
+      saveAnnounce('已添加快捷命令：' + v);
+    }
+
+    var toggleBtn = document.getElementById('qq-quick-toggle');
+    if (toggleBtn) toggleBtn.addEventListener('click', function () {
+      if (quickBox.hasAttribute('hidden')) { quickBox.removeAttribute('hidden'); renderQuick(); }
+      else quickBox.setAttribute('hidden', '');
+    });
+    var addBtn = document.getElementById('qq-quick-add');
+    if (addBtn) addBtn.addEventListener('click', addQuick);
+    var closeBtn = document.getElementById('qq-quick-close');
+    if (closeBtn) closeBtn.addEventListener('click', function () { quickBox.setAttribute('hidden', ''); });
+
+    // 云端恢复：合并本地与云端（去重、限 50）
+    fetch('/api/play/save?deviceId=' + encodeURIComponent(deviceId), { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        var cloud = data && data.ok && data.state && data.state['xjyl/快捷命令.json'];
+        if (!cloud || typeof cloud !== 'object') return;
+        var list = cloud[deviceId];
+        if (!Array.isArray(list)) return;
+        list.forEach(function (c) { if (typeof c === 'string' && quicks.indexOf(c) === -1 && quicks.length < QUICK_MAX) quicks.push(c); });
+        persistLocal(); renderQuick();
+      }).catch(function () {});
+    renderQuick();
+  })();
 })();

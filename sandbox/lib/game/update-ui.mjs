@@ -13,13 +13,13 @@
  * ============================================================ */
 import fs from "node:fs";
 import path from "node:path";
-import { actBtn, btn, reply, row, 蓝字, 蓝链 } from "./../core/qq.mjs?v=v1797141465065";
-import { 版本, dget, dset } from "./../core/base.mjs?v=v1797141465065";
-import { 灰混 } from "././cook.mjs?v=v1797141465065";
-import { isOwner, 读控制台配置, 写控制台配置 } from "./../admin/admin.mjs?v=v1797141465065";
-import { 查发布, 查最新版本, 查发布列表, 执行更新, 安装数据包, 读数据包版本标记, 写数据包版本标记, 比较版本, 是预发布, 下载源表, 取源, 默认源键, 测所有源, 下载zip, 校验包, 设令牌, 读令牌 } from "./update.mjs?v=v1797141465065";
-import { 解压到内存 } from "./../core/unzip.mjs?v=v1797141465065";
-import { 灰块 } from "./cook.mjs?v=v1797141465065";
+import { actBtn, btn, reply, row, 蓝字, 蓝链 } from "./../core/qq.mjs?v=v1797483922351";
+import { 版本, dget, dset } from "./../core/base.mjs?v=v1797483922351";
+import { 灰混 } from "././cook.mjs?v=v1797483922351";
+import { isOwner, 读控制台配置, 写控制台配置 } from "./../admin/admin.mjs?v=v1797483922351";
+import { 查发布, 查最新版本, 查发布列表, 执行更新, 安装数据包, 读数据包版本标记, 写数据包版本标记, 比较版本, 是预发布, 下载源表, 取源, 默认源键, 测所有源, 下载zip, 校验包, 设令牌, 读令牌 } from "./update.mjs?v=v1797483922351";
+import { 解压到内存 } from "./../core/unzip.mjs?v=v1797483922351";
+import { 灰块 } from "./cook.mjs?v=v1797483922351";
 
 const 源存档 = "系统/更新源.json";
 
@@ -337,7 +337,10 @@ export async function 更新版本(ctx, t, u, ev, 页) {
     const 标题 = (x.标题 ? String(x.标题).replace(/^v[\d.]+\s*·?\s*/, "") : "");
     // 每条版本用蓝链内嵌「公告 / 装这版」，替代原来底部 12 个挤在一起的按钮
     const 操作 = [];
-    操作.push(["updateann|" + x.版本, "公告"]);
+    // 3.5.6-rc.5 修复：蓝链点击会把 data 当**文本指令**发出（不是按钮回调），
+    // 旧值 "updateann|版本" 发出去变成「星甲updateann|3.5.6-rc.4」→ 未识别指令。
+    // 改用文本指令「更新公告v 版本」（蓝链前面自动补「星甲」前缀）。
+    操作.push(["更新公告v " + x.版本, "公告"]);
     if (x.有包 && !是当前) 操作.push(["更新到 " + x.版本, "装这版"]);
     行.push(黑("▍v" + x.版本 + 通道 + (是当前 ? " ← 当前" : "") + 警示));
     行.push(灰(类型 + " 发布 " + (x.发布时间 ? x.发布时间.slice(0, 10) : "未知") + (x.有包 ? "" : " · 无压缩包") + (标题 ? " · " + 标题 : "")));

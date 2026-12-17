@@ -24,55 +24,87 @@
   </header>
 
   <main class="pp-main" id="pp-main">
-    <section class="pp-card" aria-labelledby="pp-title-chat">
-      <div class="pp-tabs-wrap">
+    <!-- QQ 风格三栏布局：会话列表 / 聊天区 / 侧边信息 -->
+    <div class="qq-shell" id="qq-shell">
+      <!-- 左：会话列表 -->
+      <aside class="qq-sidebar" aria-label="对话列表">
+        <div class="qq-sidebar-head">
+          <strong>星甲体验</strong>
+          <button type="button" class="pp-new qq-new" id="pp-new" aria-label="新建对话">
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+            <span>新建</span>
+          </button>
+        </div>
         <div class="pp-tabs" id="pp-tabs" role="tablist" aria-label="对话列表"></div>
-        <button type="button" class="pp-new" id="pp-new" aria-label="新建对话">
-          <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-          <span>新建</span>
-        </button>
-      </div>
-      <div class="pp-bar">
-        <span class="pp-bar-title" id="pp-title-chat">和 QQ 群里一样，发条指令试试</span>
-        <span class="pp-hint" id="pp-hint">最多 10 个对话 · 指令请带「星甲」前缀</span>
-      </div>
+        <div class="qq-sidebar-foot"><a href="console.html">数据控制台 →</a></div>
+      </aside>
 
-      <div class="pp-log-wrap">
-        <ol class="pp-log" id="pp-log" aria-live="polite" aria-relevant="additions">
-          <li class="pp-msg pp-msg--sys"><span class="pp-bubble">输入「星甲菜单」开始体验，点回复里的蓝色按钮也能直接发指令。</span></li>
-        </ol>
-      </div>
-      <div id="pp-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+      <!-- 中：聊天主区 -->
+      <section class="qq-chat" aria-labelledby="pp-title-chat">
+        <div class="qq-chat-head">
+          <span class="qq-chat-title" id="pp-title-chat">和 QQ 群里一样，发条指令试试</span>
+          <span class="qq-chat-hint" id="pp-hint">最多 10 个对话 · 指令请带「星甲」前缀</span>
+          <div class="qq-chat-tools">
+            <button type="button" class="qq-tool" id="qq-full" aria-label="切换全屏体验" title="全屏体验">⛶ <span>全屏</span></button>
+            <button type="button" class="qq-tool" id="qq-quick-toggle" aria-label="显示快捷命令" title="快捷命令">⚡ <span>快捷</span></button>
+          </div>
+        </div>
 
-      <form class="pp-form" id="pp-form">
-        <label class="sr-only" for="pp-input">输入指令</label>
-        <input class="pp-input" id="pp-input" name="text" type="text" maxlength="200"
-               autocomplete="off" enterkeyhint="send" placeholder="星甲菜单" required>
-        <button class="pp-send" type="submit" id="pp-send">发送</button>
-      </form>
-    </section>
+        <div class="pp-log-wrap">
+          <ol class="pp-log" id="pp-log" aria-live="polite" aria-relevant="additions">
+            <li class="pp-msg pp-msg--sys"><span class="pp-bubble">输入「星甲菜单」开始体验，点回复里的蓝色按钮也能直接发指令。</span></li>
+          </ol>
+        </div>
+        <div id="pp-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
-    <section class="pp-save" aria-labelledby="pp-save-title">
-      <div class="pp-save-head">
-        <span class="pp-code" id="pp-save-title">设备码 <code id="pp-device">—</code></span>
-        <span class="pp-usage" id="pp-usage" role="status">服务器存档：—</span>
-      </div>
-      <div class="pp-actions">
-        <button type="button" class="pp-btn" id="pp-download">下载存档</button>
-        <button type="button" class="pp-btn" id="pp-upload">上传存档</button>
-        <button type="button" class="pp-btn" id="pp-sync" aria-pressed="false">开启同步</button>
-        <button type="button" class="pp-btn" id="pp-delete">删除服务器数据</button>
-      </div>
-      <input type="file" id="pp-file" accept="application/json,.json" class="sr-only">
-      <p class="pp-status" id="pp-save-status" role="status" aria-live="polite" aria-atomic="true"></p>
-    </section>
+        <!-- 快捷命令条 -->
+        <div class="qq-quick" id="qq-quick" hidden>
+          <div class="qq-quick-head">
+            <strong>快捷命令</strong>
+            <button type="button" class="qq-quick-add" id="qq-quick-add" aria-label="添加当前输入为快捷命令">+ 添加当前输入</button>
+            <button type="button" class="qq-quick-close" id="qq-quick-close" aria-label="收起快捷命令">✕</button>
+          </div>
+          <div class="qq-quick-list" id="qq-quick-list"></div>
+          <p class="qq-quick-tip" id="qq-quick-tip">最多 50 个；点击即填入输入框，支持云端保存（按设备码）。</p>
+        </div>
+
+        <form class="pp-form" id="pp-form">
+          <label class="sr-only" for="pp-input">输入指令</label>
+          <input class="pp-input" id="pp-input" name="text" type="text" maxlength="200"
+                 autocomplete="off" enterkeyhint="send" placeholder="星甲菜单" required>
+          <button class="pp-send" type="submit" id="pp-send">发送</button>
+        </form>
+      </section>
+
+      <!-- 右：信息栏 -->
+      <aside class="qq-info" aria-label="体验信息">
+        <div class="qq-info-card">
+          <strong>体验版本</strong>
+          <span class="pp-version" id="qq-info-version" data-play-version>v3.3.24</span>
+          <span>插件版本来自公开 Releases</span>
+        </div>
+        <div class="qq-info-card">
+          <strong>设备码</strong>
+          <code id="pp-device">—</code>
+          <span class="pp-usage" id="pp-usage" role="status">服务器存档：—</span>
+        </div>
+        <div class="qq-info-actions">
+          <button type="button" class="pp-btn" id="pp-download">下载存档</button>
+          <button type="button" class="pp-btn" id="pp-upload">上传存档</button>
+          <button type="button" class="pp-btn" id="pp-sync" aria-pressed="false">开启同步</button>
+          <button type="button" class="pp-btn" id="pp-delete">删除服务器数据</button>
+        </div>
+        <input type="file" id="pp-file" accept="application/json,.json" class="sr-only">
+        <p class="pp-status" id="pp-save-status" role="status" aria-live="polite" aria-atomic="true"></p>
+      </aside>
+    </div>
 
     <aside class="pp-rules" role="note">
       <strong>存档规则（请留意）</strong>
       <ul>
         <li>浏览器本地存档<b>永久保留</b>，只要不清理浏览器数据就能一直游玩。</li>
-        <li>服务器存档按<b>设备码</b>保存，同一码可在另一台设备继续；<b>48 小时内无任何互动即自动删除</b>——聊天、上传、下载、清除文件都算互动。</li>
-        <li>每设备上限 <b>1MB</b>，超出后可删除部分或全部数据再继续。</li>
+        <li>服务器存档按<b>设备码</b>保存，同一码可在另一台设备继续；<b>72 小时内无任何互动即自动删除</b>——聊天、上传、下载、清除文件都算互动。</li>
+        <li>每设备上限 <b>5MB</b>，超出后可删除部分或全部数据再继续。</li>
         <li><b>自动上传默认开启</b>；上传自定义文件后会自动关闭，需手动点「开启同步」重开。</li>
       </ul>
     </aside>

@@ -2,6 +2,7 @@
 export const 日志355rc8 = [
   {
     版本: "3.5.5-rc.8",
+    标题: "3.5.5-rc.8 · 预发布 · 循环依赖重构：修复冷加载时 Cannot access befo",
     类型: "预发布",
     发布日期: "2026-12-12",
     说明: "循环依赖重构：修复冷加载时 Cannot access before initialization（TDZ），所有模块现可独立加载；功能与数据不变。",

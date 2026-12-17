@@ -1,7 +1,7 @@
 // lib/core/qq.mjs —— 由 index.mjs 拆分（3.0.0）；本文件只放该模块自己的实现，跨模块依赖见顶部 import。
-import { 读控制台配置 } from "./../admin/admin.mjs?v=v1797141465065";
-import { S, dget, 加前缀指令, 星甲前缀, 自身目录 } from "././base.mjs?v=v1797141465065";
-import { 译指令 } from "./../game/translate.mjs?v=v1797141465065";
+import { 读控制台配置 } from "./../admin/admin.mjs?v=v1797483922351";
+import { S, dget, 加前缀指令, 星甲前缀, 自身目录 } from "././base.mjs?v=v1797483922351";
+import { 译指令 } from "./../game/translate.mjs?v=v1797483922351";
 import fs from "node:fs";
 import path from "node:path";
 

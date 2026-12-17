@@ -186,11 +186,23 @@ async function fetchLatestRelease() {
       body: typeof raw.body === 'string' ? raw.body : '',
       publishedAt: typeof raw.published_at === 'string' ? raw.published_at : '',
       url: typeof raw.html_url === 'string' ? raw.html_url : '',
+      // 区分数据包（*-data-*.zip）与代码包（GF-plugin-xjyl-*.zip），供官网分别下载
       downloadUrl: (function () {
         var assets = Array.isArray(raw.assets) ? raw.assets : [];
-        var zip = assets.find(function (a) { return /\.zip$/i.test(a.name || ''); }) ||
+        var code = assets.find(function (a) { return /\.zip$/i.test(a.name || '') && !/data/i.test(a.name); });
+        var zip = code || assets.find(function (a) { return /\.zip$/i.test(a.name || ''); }) ||
                   assets.find(function (a) { return /\.json$/i.test(a.name || ''); });
         return zip && zip.browser_download_url ? zip.browser_download_url : '';
+      })(),
+      downloadDataUrl: (function () {
+        var assets = Array.isArray(raw.assets) ? raw.assets : [];
+        var a = assets.find(function (x) { return /data.*\.zip$/i.test(x.name || ''); });
+        return a && a.browser_download_url ? a.browser_download_url : '';
+      })(),
+      downloadCodeUrl: (function () {
+        var assets = Array.isArray(raw.assets) ? raw.assets : [];
+        var a = assets.find(function (x) { return /\.zip$/i.test(x.name || '') && !/data/i.test(x.name); });
+        return a && a.browser_download_url ? a.browser_download_url : '';
       })()
     };
   } catch (_) {
@@ -401,7 +413,7 @@ import(pathToFileURL(path.join(__dirname, 'save-store.mjs')).href)
   .then(function (m) {
     saveStore = m;
     logEvent('savestore_ready');
-    // 每 10 分钟清理超 48 小时且无聊天记录的存档
+    // 每 10 分钟清理超 72 小时且无聊天记录的存档
     setInterval(function () {
       const n = saveStore.cleanupExpired();
       if (n) logEvent('save_expired_cleaned');
@@ -451,7 +463,7 @@ app.post('/api/play', express.json({ limit: '2mb' }), async function (req, res) 
   }
 });
 
-// 存档：下载 / 上传 / 删除（按设备码，48 小时，1MB 上限）
+// 存档：下载 / 上传 / 删除（按设备码，72 小时，5MB 上限）
 app.get('/api/play/save', function (req, res) {
   if (!saveStore) return res.status(503).type('json').send(JSON.stringify({ error: '存档暂不可用' }));
   const deviceId = String(req.query.deviceId || '');

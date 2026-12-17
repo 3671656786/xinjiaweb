@@ -1,10 +1,10 @@
 // lib/game/farm.mjs —— 由 index.mjs 拆分（3.0.0）；本文件只放该模块自己的实现，跨模块依赖见顶部 import。
-import { S, dget, dset, fileOf, fmt, kfmt, n, pushLog } from "./../core/base.mjs?v=v1797483922351";
-import { actBtn, btn, reply, row, 蓝字, 蓝链 } from "./../core/qq.mjs?v=v1797483922351";
-import { P } from "./../core/util.mjs?v=v1797483922351";
-import { 扣世界资金, 加世界资金, 补货提示, 资金见底 } from "././credit.mjs?v=v1797483922351";
-import { addCoin, attrs, giveItem, hasItem, takeItem, 道具目录表 } from "././player.mjs?v=v1797483922351";
-import { tInc } from "././progress.mjs?v=v1797483922351";
+import { S, dget, dset, fileOf, fmt, kfmt, n, pushLog } from "./../core/base.mjs?v=v1797484926765";
+import { actBtn, btn, reply, row, 蓝字, 蓝链 } from "./../core/qq.mjs?v=v1797484926765";
+import { P } from "./../core/util.mjs?v=v1797484926765";
+import { 扣世界资金, 加世界资金, 补货提示, 资金见底 } from "././credit.mjs?v=v1797484926765";
+import { addCoin, attrs, giveItem, hasItem, takeItem, 道具目录表 } from "././player.mjs?v=v1797484926765";
+import { tInc } from "././progress.mjs?v=v1797484926765";
 import fs from "node:fs";
 
 // 灰块：这里内联一份，避免 farm ↔ cook 循环依赖（cook.mjs 已经 import 了本文件的作物表）

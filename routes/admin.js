@@ -13,7 +13,9 @@ const { getClientIp } = require('../utils/ip');
 const ROOT = path.resolve(__dirname, '..');
 const UPDATE_SCRIPT = path.join(ROOT, 'scripts', 'auto-update.js');
 const STATS_FILE = path.join(ROOT, '.cache', 'admin-stats.json');
-const RELEASE_API = 'https://api.github.com/repos/3671656786/GF-plugin-xjyl/releases/latest';
+// 用 releases 列表（含 prerelease/rc），latest 接口不含 rc
+const RELEASE_API = 'https://api.github.com/repos/3671656786/GF-plugin-xjyl/releases?per_page=10';
+const UPDATE_PLUGIN_SCRIPT = path.join(ROOT, 'scripts', 'update-plugin.js');
 
 /* ---------------- 统计（内存 + 落盘，永不进代码更新白名单） ---------------- */
 const stats = (() => {
@@ -83,10 +85,10 @@ function serverSizes() {
 
 /* ---------------- 更新任务（复用 auto-update.js） ---------------- */
 let lastJob = null;
-function runUpdate(action, args) {
+function runUpdate(action, args, script) {
   if (lastJob && lastJob.running) return { running: true, job: publicJob(lastJob) };
   lastJob = { action, running: true, startedAt: new Date().toISOString(), finishedAt: null, exitCode: null, output: '' };
-  const child = spawn(process.execPath, [UPDATE_SCRIPT, action].concat(args || []), {
+  const child = spawn(process.execPath, [script || UPDATE_SCRIPT, action].concat(args || []), {
     cwd: ROOT, env: Object.assign({}, process.env), windowsHide: true
   });
   const append = (c) => {
@@ -162,8 +164,10 @@ router.get('/api/admin/plugin-version', isAdmin, function (req, res) {
     resp.on('data', (d) => { body += d; if (body.length > 200000) body = body.slice(0, 200000); });
     resp.on('end', () => {
       try {
-        const j = JSON.parse(body);
+        const list = JSON.parse(body);
+        const j = Array.isArray(list) ? (list[0] || {}) : list;
         res.json({ success: true, version: j.tag_name, name: j.name, publishedAt: j.published_at,
+          prerelease: !!j.prerelease,
           notes: String(j.body || '').slice(0, 4000), htmlUrl: j.html_url,
           assets: (j.assets || []).map((a) => ({ name: a.name, size: a.size, url: a.browser_download_url })) });
       } catch (_) { res.status(502).json({ success: false, message: '解析版本信息失败' }); }
@@ -171,6 +175,14 @@ router.get('/api/admin/plugin-version', isAdmin, function (req, res) {
   });
   r.on('error', (e) => res.status(502).json({ success: false, message: '拉取失败: ' + e.message }));
   r.setTimeout(15000, () => r.destroy(new Error('超时')));
+});
+
+/* 在线更新体验插件（支持 rc/prerelease）：复用 lastJob 轮询机制 */
+router.post('/api/admin/plugin-update/check', isAdmin, function (req, res) {
+  res.json({ success: true, ...runUpdate('check', [], UPDATE_PLUGIN_SCRIPT) });
+});
+router.post('/api/admin/plugin-update/pull', isAdmin, function (req, res) {
+  res.json({ success: true, ...runUpdate('pull', [], UPDATE_PLUGIN_SCRIPT) });
 });
 
 module.exports = router;

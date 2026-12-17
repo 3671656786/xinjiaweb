@@ -1,9 +1,9 @@
 // lib/admin/group-switch.mjs —— 3.3.5 群级开关：免前缀 / 免绑定
 // 仅群主 / 管理员 / 主人可设；按群 openid 隔离，其他群不受影响。
-import { S, ds, dset } from "./../core/base.mjs?v=v1797483922351";
-import { reply, row, btn } from "./../core/qq.mjs?v=v1797483922351";
-import { isGm } from "./../core/util.mjs?v=v1797483922351";
-import { isOwner } from "./../admin/admin.mjs?v=v1797483922351";
+import { S, ds, dset } from "./../core/base.mjs?v=v1797484926765";
+import { reply, row, btn } from "./../core/qq.mjs?v=v1797484926765";
+import { isGm } from "./../core/util.mjs?v=v1797484926765";
+import { isOwner } from "./../admin/admin.mjs?v=v1797484926765";
 
 const 档群开关 = "游戏数据/设置/群开关.json";   // key=群openid → { 免前缀:bool, 免绑定:bool }
 

@@ -76,14 +76,25 @@
 
   // 输入为已转义文本；链接只放行 http(s)，外链附 sr-only 提示
   function renderInline(escaped) {
-    return escaped
+    var s = escaped
       .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
       .replace(/`([^`]+)`/g, '<code>$1</code>')
-      .replace(/(https?:\/\/[^\s<]+)/gi, function (all, url) {
-        if (!/^https?:\/\//i.test(url)) return all;
-        return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' +
-          url + '<span class="sr-only">（在新窗口打开）</span></a>';
-      });
+      .replace(/^\[\]\s*/, '☐ ').replace(/^\[ \]\s*/, '☐ '); // markdown 任务列表未勾选项（[] / [ ] 两种写法）
+    // 白名单还原简单内联标签（公告 summary 里常用 <b>），先抽成占位符避免被链接正则处理
+    var tags = [];
+    s = s.replace(/&lt;(b|strong|i|em|u)&gt;([\s\S]*?)&lt;\/\1&gt;/g, function (all, tag, inner) {
+      var k = '\u0000T' + tags.length + '\u0000';
+      tags.push('<' + tag + '>' + inner + '</' + tag + '>');
+      return k;
+    });
+    s = s.replace(/(https?:\/\/[^\s<]+)/gi, function (all, url) {
+      if (!/^https?:\/\//i.test(url)) return all;
+      return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' +
+        url + '<span class="sr-only">（在新窗口打开）</span></a>';
+    });
+    return s.replace(/\u0000(T\d+)\u0000/g, function (all, key) {
+      return tags[parseInt(key.slice(1), 10)] || '';
+    });
   }
 
   // 公告渲染：支持 #/##/### 标题、表格、图片徽章、details 折叠、列表、粗体/代码/链接。
@@ -149,7 +160,8 @@
       var im = line.match(/^\s*!\[([^\]]*)\]\((https:\/\/[^\s)]+)\)\s*$/);
       if (im) {
         closeList(); closeParagraph();
-        out += ph('<div class="log-md-badges"><img src="' + im[2] + '" alt="' + im[1] + '" loading="lazy"></div>');
+        // shields.io 外链图在国内常加载失败且 CSP 禁内联事件：直接渲染本地文字徽章
+        out += ph('<span class="log-md-badge">' + im[1] + '</span>');
         return;
       }
 
@@ -305,14 +317,23 @@
   // 代理下载：代码包 / 数据包分别用最新资产 URL 拼本站内置代理
   (function initProxyDownload() {
     var pairs = [
-      [document.getElementById('download-code'), 'downloadCodeUrl'],
-      [document.getElementById('download-data'), 'downloadDataUrl']
+      [document.getElementById('download-code'), ['downloadCodeUrl', 'downloadUrl']],
+      [document.getElementById('download-data'), ['downloadDataUrl']]
     ];
     getLatestInfo().then(function (info) {
       pairs.forEach(function (p) {
-        var link = p[0], key = p[1];
-        if (!link || !info || !info[key]) return;
-        link.href = '/api/download?url=' + encodeURIComponent(info[key]);
+        var link = p[0], keys = p[1];
+        if (!link || !info) return;
+        var target = '';
+        for (var i = 0; i < keys.length; i++) { if (info[keys[i]]) { target = info[keys[i]]; break; } }
+        // 兜底：服务端缓存旧版缺字段时，用 tag + 资产名拼 GitHub 下载直链
+        if (!target && info.tag) {
+          var v = String(info.version || info.tag).replace(/^v/i, '');
+          target = 'https://github.com/3671656786/GF-plugin-xjyl/releases/download/' + info.tag + '/' +
+            (keys[0] === 'downloadDataUrl' ? 'GF-plugin-xjyl-data-v' + v + '.zip' : 'GF-plugin-xjyl-v' + v + '.zip');
+        }
+        if (!target) return;
+        link.href = '/api/download?url=' + encodeURIComponent(target);
         link.removeAttribute('target');
         link.removeAttribute('rel');
       });

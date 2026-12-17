@@ -1,15 +1,15 @@
 // lib/game/econ.mjs —— 由 index.mjs 拆分（3.0.0）；本文件只放该模块自己的实现，跨模块依赖见顶部 import。
-import { S, dall, dget, dn, dset, fmt, kfmt, n, pushLog, wait, ymd } from "./../core/base.mjs?v=v1797483922351";
-import { actBtn, btn, reply, row, 蓝字, 蓝链 } from "./../core/qq.mjs?v=v1797483922351";
-import { P } from "./../core/util.mjs?v=v1797483922351";
-import { CORE_SHOP } from "././alliance.mjs?v=v1797483922351";
-import { mine } from "././casual.mjs?v=v1797483922351";
-import { 加世界资金, 扣世界资金, 补货提示 } from "././credit.mjs?v=v1797483922351";
-import { 商店找, 商店购买, 商店每页, 商店表 } from "././dungeon.mjs?v=v1797483922351";
-import { GOODS } from "././farm.mjs?v=v1797483922351";
-import { 搜索排序, 搜索分页, 页码窗口, 背包持有 } from "././equip.mjs?v=v1797483922351";
-import { addCoin, addCore, allItems, attrs, byGid, gid, giveItem, hasItem, pwrOf, takeItem } from "././player.mjs?v=v1797483922351";
-import { tInc } from "././progress.mjs?v=v1797483922351";
+import { S, dall, dget, dn, dset, fmt, kfmt, n, pushLog, wait, ymd } from "./../core/base.mjs?v=v1797484926765";
+import { actBtn, btn, reply, row, 蓝字, 蓝链 } from "./../core/qq.mjs?v=v1797484926765";
+import { P } from "./../core/util.mjs?v=v1797484926765";
+import { CORE_SHOP } from "././alliance.mjs?v=v1797484926765";
+import { mine } from "././casual.mjs?v=v1797484926765";
+import { 加世界资金, 扣世界资金, 补货提示 } from "././credit.mjs?v=v1797484926765";
+import { 商店找, 商店购买, 商店每页, 商店表 } from "././dungeon.mjs?v=v1797484926765";
+import { GOODS } from "././farm.mjs?v=v1797484926765";
+import { 搜索排序, 搜索分页, 页码窗口, 背包持有 } from "././equip.mjs?v=v1797484926765";
+import { addCoin, addCore, allItems, attrs, byGid, gid, giveItem, hasItem, pwrOf, takeItem } from "././player.mjs?v=v1797484926765";
+import { tInc } from "././progress.mjs?v=v1797484926765";
 
 // 2.9.8（需求 3）：**取消** 2.9.4 加的「单次最多 999 个」硬上限 —— 买多少就是多少，不截断、不提示。
 //   只保留防呆：数量取整（正数）、夹到安全整数区间，避免 1e30 这种输入把总价算成 Infinity / 出现小数。

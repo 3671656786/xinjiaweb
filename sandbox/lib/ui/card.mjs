@@ -1,24 +1,25 @@
 // lib/ui/card.mjs —— 由 index.mjs 拆分（3.0.0）；本文件只放该模块自己的实现，跨模块依赖见顶部 import。
-import { pathToFileURL } from "node:url";
-import { S, dall, dget, dn, ds, dset, fmt, kfmt, mdImg, rnd, wait, ymd } from "./../core/base.mjs?v=v1797483922351";
-import { actBtn, btn, reply, row, sendMedia, sendSegs, upload, 段_图片url, 段_图片本地, 蓝链, 解析插件相对路径 } from "./../core/qq.mjs?v=v1797483922351";
-import { 暴击率上限, 装备图标行, 闪避上限 } from "./../core/rules.mjs?v=v1797483922351";
-import { P } from "./../core/util.mjs?v=v1797483922351";
-import { players } from "./../game/alliance.mjs?v=v1797483922351";
-import { 灰块, 灰混 } from "./../game/cook.mjs?v=v1797483922351";
-import { 设血量 } from "./../game/dungeon.mjs?v=v1797483922351";
-import { 槽名, 槽强化, 等级显示, 装备槽 } from "./../game/equip.mjs?v=v1797483922351";
-import { 累计经验需求 } from "./../game/player.mjs?v=v1797483922351";
-import { addCoin, addCore, attrs, byGid, gid, pwrOf, recPwr, 加经验, 玩家可用词条键, 玩家激活词条, 词条定义, 词条面板文本 } from "./../game/player.mjs?v=v1797483922351";
-import { tInc } from "./../game/progress.mjs?v=v1797483922351";
-import { SP as 内置题库 } from "./../content/superpower.mjs?v=v1797483922351";
+import { pathToFileURL, fileURLToPath } from "node:url";
+import { S, dall, dget, dn, ds, dset, fmt, kfmt, mdImg, rnd, wait, ymd } from "./../core/base.mjs?v=v1797484926765";
+import { actBtn, btn, reply, row, sendMedia, sendSegs, upload, 段_图片url, 段_图片本地, 蓝链, 解析插件相对路径 } from "./../core/qq.mjs?v=v1797484926765";
+import { 暴击率上限, 装备图标行, 闪避上限 } from "./../core/rules.mjs?v=v1797484926765";
+import { P } from "./../core/util.mjs?v=v1797484926765";
+import { players } from "./../game/alliance.mjs?v=v1797484926765";
+import { 灰块, 灰混 } from "./../game/cook.mjs?v=v1797484926765";
+import { 设血量 } from "./../game/dungeon.mjs?v=v1797484926765";
+import { 槽名, 槽强化, 等级显示, 装备槽 } from "./../game/equip.mjs?v=v1797484926765";
+import { 累计经验需求 } from "./../game/player.mjs?v=v1797484926765";
+import { addCoin, addCore, attrs, byGid, gid, pwrOf, recPwr, 加经验, 玩家可用词条键, 玩家激活词条, 词条定义, 词条面板文本 } from "./../game/player.mjs?v=v1797484926765";
+import { tInc } from "./../game/progress.mjs?v=v1797484926765";
+import { SP as 内置题库 } from "./../content/superpower.mjs?v=v1797484926765";
 import { 图片功能开 } from "./../game/图片开关.mjs?v=v1796575208046";
 import { 渲染超能力图, 列出超能力背景 } from "./../game/超能力图.mjs?v=v1796575208046";
-import { rankTitle } from "./../game/pvp.mjs?v=v1797483922351";
-import { 修甲拦截, 溢出文案, 溢出转经验 } from "./../game/rebirth.mjs?v=v1797483922351";
+import { rankTitle } from "./../game/pvp.mjs?v=v1797484926765";
+import { 修甲拦截, 溢出文案, 溢出转经验 } from "./../game/rebirth.mjs?v=v1797484926765";
 import fs from "node:fs";
 import crypto from "node:crypto";
 import path from "node:path";
+import { createRequire } from "node:module";
 
 // ---------- 默认资源 / Sharp 图片渲染 ----------
 // 读取 data/默认资源/<rel>（旧版资源目录：text/运势.json、text/URL.json、image/*.png）
@@ -51,24 +52,35 @@ export async function 取Sharp(ctx) {
   if (_sharp缓存 !== undefined) return _sharp缓存;
   _sharp缓存 = null;
   try {
-    // 3.3.39：宿主已自带 sharp —— 直接优先用宿主版本，不再走插件自己的 runtime-deps 安装。
-    // 保留右键兜底：老环境残留的 runtime-deps 仍可加载，但不再是主路径。
-    try { const mod = await import("sharp"); _sharp缓存 = mod.default || mod; } catch (e) { /* 宿主无 sharp，走兜底 */ }
+    // 3.5.6-rc.6 跨平台修复：宿主把 sharp 装在 <数据根>/data/runtime-deps/node_modules，
+    // 旧实现只找 <ctx.dataPath>/runtime-deps（= data/<账号>/<插件ID>/runtime-deps，差两层），
+    // 且用 ESM import("sharp") —— 裸导入从插件模块位置查找，Linux 上宿主装的 sharp 根本不在
+    // 这条链上，导致「宿主依赖页显示已就绪、星甲却检测不到」。
+    // 照宿主 src/tools/sharp-loader.ts 的做法：从数据根反推候选目录 + createRequire 逐个加载。
+    const 数据根 = (() => {
+      try { return path.resolve(S(ctx && ctx.dataPath), "..", "..", "runtime-deps"); }
+      catch (e) { return ""; }
+    })();
+    const 数据目录 = (() => {
+      try { return path.resolve(S(ctx && ctx.dataPath), "..", ".."); }
+      catch (e) { return ""; }
+    })();
+    const 自身目录 = path.dirname(fileURLToPath(import.meta.url));
+    const 插件根 = path.resolve(自身目录, "..", "..");
+    const 候选 = [数据根, 数据目录, 插件根, path.resolve(插件根, "..", "..", "runtime-deps")].filter(Boolean);
+    for (const dir of 候选) {
+      try {
+        // createRequire 从该目录下的 package.json 解析，能正确沿 node_modules 链找到 sharp
+        const req = createRequire(path.join(dir, "package.json"));
+        const p = req.resolve("sharp");
+        if (!fs.existsSync(p)) continue;
+        const mod = req("sharp");
+        if (mod) { _sharp缓存 = mod.default || mod; break; }
+      } catch (e) { /* 该位置没有 / 加载失败（如 Windows 二进制拷到 Linux）→ 试下一个 */ }
+    }
+    // 最后兜底：让 Node 自己沿 node_modules 链解析（ESM 裸导入）
     if (!_sharp缓存) {
-      const deps = path.join(S(ctx && ctx.dataPath), "runtime-deps");
-      const cands = [
-        path.join(deps, "node_modules", "sharp", "lib", "index.js"),
-        path.join(S(ctx && ctx.dataPath), "..", "node_modules", "sharp", "lib", "index.js")
-      ];
-      for (const c of cands) {
-        try {
-          if (!fs.existsSync(c)) continue;
-          // 跨平台：pathToFileURL 自动处理 Windows 盘符、Linux 绝对路径、中文/空格编码
-          const mod = await import(pathToFileURL(c).href);
-          _sharp缓存 = mod.default || mod;
-          break;
-        } catch (e) { /* 继续尝试 */ }
-      }
+      try { const mod = await import("sharp"); _sharp缓存 = mod.default || mod; } catch (e) { /* 优雅降级为纯文本 */ }
     }
   } catch (e) { _sharp缓存 = null; }
   return _sharp缓存;

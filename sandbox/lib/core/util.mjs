@@ -1,5 +1,5 @@
 // lib/core/util.mjs —— 由 index.mjs 拆分（3.0.0）；本文件只放该模块自己的实现，跨模块依赖见顶部 import。
-import { S } from "././base.mjs?v=v1797483922351";
+import { S } from "././base.mjs?v=v1797484926765";
 
 
 export const P = {

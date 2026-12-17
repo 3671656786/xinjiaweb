@@ -1,18 +1,18 @@
 // lib/game/player.mjs —— 由 index.mjs 拆分（3.0.0）；本文件只放该模块自己的实现，跨模块依赖见顶部 import。
-import { 读控制台配置 } from "./../admin/admin.mjs?v=v1797483922351";
-import { 词条定义, 词条键表, 百分比词条键, S, dall, dget, dn, ds, dset, fileOf, kfmt, n, pushLog, rnd, root, ymd, 版本 } from "./../core/base.mjs?v=v1797483922351";
-import { 蓝链 } from "./../core/qq.mjs?v=v1797483922351";
-import { 暴击率上限 } from "./../core/rules.mjs?v=v1797483922351";
-import { P, P旧 } from "./../core/util.mjs?v=v1797483922351";
-import { 商店表 } from "././dungeon.mjs?v=v1797483922351";
-import { hallList, hallSave } from "././econ.mjs?v=v1797483922351";
-import { 槽项, 装备加成, 装备槽, 迁移装备等级, 道具说明表 } from "././equip.mjs?v=v1797483922351";
-import { DROPS, GOODS, strCount, xpNeed, 目录道具名, 等级无上限, 菜品集 } from "././farm.mjs?v=v1797483922351";
-import { rankTitle } from "././pvp.mjs?v=v1797483922351";
-import { players } from "././alliance.mjs?v=v1797483922351";
-import { 药品集, 装备定义 } from "././rebirth.mjs?v=v1797483922351";
-import { 星灵加成, 星灵状态 } from "././star.mjs?v=v1797483922351";
-import { 天下楼记录 } from "././tower.mjs?v=v1797483922351";
+import { 读控制台配置 } from "./../admin/admin.mjs?v=v1797484926765";
+import { 词条定义, 词条键表, 百分比词条键, S, dall, dget, dn, ds, dset, fileOf, kfmt, n, pushLog, rnd, root, ymd, 版本 } from "./../core/base.mjs?v=v1797484926765";
+import { 蓝链 } from "./../core/qq.mjs?v=v1797484926765";
+import { 暴击率上限 } from "./../core/rules.mjs?v=v1797484926765";
+import { P, P旧 } from "./../core/util.mjs?v=v1797484926765";
+import { 商店表 } from "././dungeon.mjs?v=v1797484926765";
+import { hallList, hallSave } from "././econ.mjs?v=v1797484926765";
+import { 槽项, 装备加成, 装备槽, 迁移装备等级, 道具说明表 } from "././equip.mjs?v=v1797484926765";
+import { DROPS, GOODS, strCount, xpNeed, 目录道具名, 等级无上限, 菜品集 } from "././farm.mjs?v=v1797484926765";
+import { rankTitle } from "././pvp.mjs?v=v1797484926765";
+import { players } from "././alliance.mjs?v=v1797484926765";
+import { 药品集, 装备定义 } from "././rebirth.mjs?v=v1797484926765";
+import { 星灵加成, 星灵状态 } from "././star.mjs?v=v1797484926765";
+import { 天下楼记录 } from "././tower.mjs?v=v1797484926765";
 import fs from "node:fs";
 import path from "node:path";
 

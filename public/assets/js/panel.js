@@ -127,6 +127,17 @@
     }).catch(function (e) { box.innerHTML = '<p class="pl-hint">拉取失败：' + e.message + '</p>'; });
   }
   document.getElementById('pl-plugin-refresh').addEventListener('click', loadPlugin);
+  document.getElementById('pl-plugin-check').addEventListener('click', function () {
+    output.textContent = '检查插件更新中…';
+    jsonPost('/api/admin/plugin-update/check').then(function () { startPoll(); pollJob(); })
+      .catch(function (e) { output.textContent = '失败：' + e.message; });
+  });
+  document.getElementById('pl-plugin-pull').addEventListener('click', function () {
+    if (!window.confirm('确认更新在线体验插件到最新版本（含 rc 预览版）？体验存档会保留。')) return;
+    output.textContent = '更新体验插件中…';
+    jsonPost('/api/admin/plugin-update/pull').then(function () { startPoll(); pollJob(); })
+      .catch(function (e) { output.textContent = '失败：' + e.message; });
+  });
 
   // 已登录则直接进面板
   api('/api/admin/me').then(function (j) { if (j.isAdmin) showShell(); }).catch(function () {});

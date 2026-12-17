@@ -3,7 +3,7 @@
 // 全程内存解析，不落盘、不缓存。统一返回 { ok, platform, type, title, author, cover, videoUrl, images, description, duration, message }
 import fs from "node:fs";
 import path from "node:path";
-import { 宿主解析 } from "./host-adapter.mjs?v=v1797483922351";
+import { 宿主解析 } from "./host-adapter.mjs?v=v1797484926765";
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 const UA_M = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";

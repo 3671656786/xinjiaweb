@@ -1,17 +1,17 @@
 // lib/game/rebirth.mjs —— 由 index.mjs 拆分（3.0.0）；本文件只放该模块自己的实现，跨模块依赖见顶部 import。
-import { registerWebuiCanonical } from "./../admin/webui.mjs?v=v1797483922351";
-import { S, dall, dget, dn, ds, dset, fileOf, fmt, kfmt, rnd, ymd } from "./../core/base.mjs?v=v1797483922351";
-import { actBtn, btn, reply, row } from "./../core/qq.mjs?v=v1797483922351";
-import { 暴击率上限, 血量, 闪避上限 } from "./../core/rules.mjs?v=v1797483922351";
-import { P } from "./../core/util.mjs?v=v1797483922351";
+import { registerWebuiCanonical } from "./../admin/webui.mjs?v=v1797484926765";
+import { S, dall, dget, dn, ds, dset, fileOf, fmt, kfmt, rnd, ymd } from "./../core/base.mjs?v=v1797484926765";
+import { actBtn, btn, reply, row } from "./../core/qq.mjs?v=v1797484926765";
+import { 暴击率上限, 血量, 闪避上限 } from "./../core/rules.mjs?v=v1797484926765";
+import { P } from "./../core/util.mjs?v=v1797484926765";
 import fs from "node:fs";
-import { 一键出招说明, 自动卡名 } from "././combat.mjs?v=v1797483922351";
-import { 吃菜 } from "././cook.mjs?v=v1797483922351";
-import { 全部装备, 蓝药说明表, 刷新卡清冷却 } from "././dungeon.mjs?v=v1797483922351";
-import { fmtNum, 等级显示, 装备加成 } from "././equip.mjs?v=v1797483922351";
-import { LV_BASE, strCount, 催熟, 是菜品, 转生门槛 } from "././farm.mjs?v=v1797483922351";
-import { addCoin, addCore, addXp, attrs, gid, giveItem, hasAcc, hasItem, newAcc, pwrOf, recPwr, takeItem, 加经验, 百分比词条键, 系统称号巡检, 写蓝量 } from "././player.mjs?v=v1797483922351";
-import { DG, dgDone, tInc, 剩挑战冷却 } from "././progress.mjs?v=v1797483922351";
+import { 一键出招说明, 自动卡名 } from "././combat.mjs?v=v1797484926765";
+import { 吃菜 } from "././cook.mjs?v=v1797484926765";
+import { 全部装备, 蓝药说明表, 刷新卡清冷却 } from "././dungeon.mjs?v=v1797484926765";
+import { fmtNum, 等级显示, 装备加成 } from "././equip.mjs?v=v1797484926765";
+import { LV_BASE, strCount, 催熟, 是菜品, 转生门槛 } from "././farm.mjs?v=v1797484926765";
+import { addCoin, addCore, addXp, attrs, gid, giveItem, hasAcc, hasItem, newAcc, pwrOf, recPwr, takeItem, 加经验, 百分比词条键, 系统称号巡检, 写蓝量 } from "././player.mjs?v=v1797484926765";
+import { DG, dgDone, tInc, 剩挑战冷却 } from "././progress.mjs?v=v1797484926765";
 
 
 // ---------- 网页后台（旧副本：已废弃） ----------

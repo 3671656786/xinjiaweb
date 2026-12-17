@@ -1,17 +1,17 @@
 // lib/admin/admin.mjs —— 由 index.mjs 拆分（3.0.0）；本文件只放该模块自己的实现，跨模块依赖见顶部 import。
-import { 修改记录, 找玩家键 } from "././edit.mjs?v=v1797483922351";
-import { S, dall, dget, dn, ds, dset, fmt, kfmt, n, pushLog, ymd, 最高权限者, 版本, 自身目录, 读管理日志, 默认最高权限者, 设最高权限者 } from "./../core/base.mjs?v=v1797483922351";
-import { actBtn, btn, delMsg, reply, row, sendMd, seqMap, 蓝字, 蓝字原文 } from "./../core/qq.mjs?v=v1797483922351";
-import { P, isGm, uid } from "./../core/util.mjs?v=v1797483922351";
-import { players } from "./../game/alliance.mjs?v=v1797483922351";
-import { 田上限, 田等级上限 } from "./../content/herb-data.mjs?v=v1797483922351";
-import { giveEquip } from "./../game/equip.mjs?v=v1797483922351";
-import { 读药园, 写药园, 读种子仓, 园日上限 } from "./../game/herb.mjs?v=v1797483922351";
-import { 我血量上限 } from "./../game/dungeon.mjs?v=v1797483922351";
-import { _道具集缓存, 清道具集缓存, allItems, attrs, byGid, gid, giveItem, hasAcc, hasItem, pText, pwrOf, recPwr, 今日经验 } from "./../game/player.mjs?v=v1797483922351";
-import { 装备定义 } from "./../game/rebirth.mjs?v=v1797483922351";
-import { 天下楼记录, 天下楼怪, 天下楼推荐等级, 重置天下楼 } from "./../game/tower.mjs?v=v1797483922351";
-import { _sharp缓存, 清Sharp缓存, 取Sharp, 运势素材上传 } from "./../ui/card.mjs?v=v1797483922351";
+import { 修改记录, 找玩家键 } from "././edit.mjs?v=v1797484926765";
+import { S, dall, dget, dn, ds, dset, fmt, kfmt, n, pushLog, ymd, 最高权限者, 版本, 自身目录, 读管理日志, 默认最高权限者, 设最高权限者 } from "./../core/base.mjs?v=v1797484926765";
+import { actBtn, btn, delMsg, reply, row, sendMd, seqMap, 蓝字, 蓝字原文 } from "./../core/qq.mjs?v=v1797484926765";
+import { P, isGm, uid } from "./../core/util.mjs?v=v1797484926765";
+import { players } from "./../game/alliance.mjs?v=v1797484926765";
+import { 田上限, 田等级上限 } from "./../content/herb-data.mjs?v=v1797484926765";
+import { giveEquip } from "./../game/equip.mjs?v=v1797484926765";
+import { 读药园, 写药园, 读种子仓, 园日上限 } from "./../game/herb.mjs?v=v1797484926765";
+import { 我血量上限 } from "./../game/dungeon.mjs?v=v1797484926765";
+import { _道具集缓存, 清道具集缓存, allItems, attrs, byGid, gid, giveItem, hasAcc, hasItem, pText, pwrOf, recPwr, 今日经验 } from "./../game/player.mjs?v=v1797484926765";
+import { 装备定义 } from "./../game/rebirth.mjs?v=v1797484926765";
+import { 天下楼记录, 天下楼怪, 天下楼推荐等级, 重置天下楼 } from "./../game/tower.mjs?v=v1797484926765";
+import { _sharp缓存, 清Sharp缓存, 取Sharp, 运势素材上传 } from "./../ui/card.mjs?v=v1797484926765";
 import { 图片功能开 } from "./../game/图片开关.mjs?v=v1796572723940";
 import { 渲染运行状态图, 列出运行背景 } from "./../game/运行状态图.mjs?v=v1796572723940";
 import fs from "node:fs";
@@ -1086,7 +1086,9 @@ export async function sharp状态(ctx) {
     if (mod) {
       可用 = true;
       try { 版本 = S(mod.versions && mod.versions.sharp || (mod.package && mod.package.version) || (typeof mod.version === "string" && mod.version) || ""); } catch (e) { /* ignore */ }
-      try { 路径 = S(mod.lib && mod.lib.vips && mod.lib.vips.versions && mod.lib.vips.versions.vips || ""); } catch (e) { /* ignore */ }
+      // 3.5.6-rc.6：sharp 的 libvips 版本挂在 mod.versions.vips（实测 8.18.7），
+      // 旧代码读 mod.lib.vips.versions.vips 取不到，面板一直显示「-」。
+      try { 路径 = S((mod.versions && mod.versions.vips) || (mod.lib && mod.lib.vips && mod.lib.vips.versions && mod.lib.vips.versions.vips) || ""); } catch (e) { /* ignore */ }
     }
   } catch (e) { /* 不可用 */ }
   return { 可用: 可用, 版本: 版本, libvips: 路径 };

@@ -1,14 +1,14 @@
 // lib/game/credit.mjs —— 由 index.mjs 拆分（3.0.0）；本文件只放该模块自己的实现，跨模块依赖见顶部 import。
-import { S, dget, dn, dset, fmt, kfmt, n, pushLog, wait, ymd, 去星甲, 官方群链接常量 } from "./../core/base.mjs?v=v1797483922351";
-import { actBtn, btn, reply, row, 蓝链 } from "./../core/qq.mjs?v=v1797483922351";
-import { P } from "./../core/util.mjs?v=v1797483922351";
-import { 英文别名 } from "././boss.mjs?v=v1797483922351";
-import { addCoin, addCore, attrs, gid, giveItem, hasAcc } from "././player.mjs?v=v1797483922351";
-import { tProg } from "././progress.mjs?v=v1797483922351";
-import { 世界资金初始, 信用上限, 信用档, 信用默认, 捐款加分单位, 捐款单次加分上限, 贷款小时利率, 贷款阶梯天数, 贷款阶梯小时, 贷款阶梯利率, 贷款小时利率档, 借款计息小时, 贷款超期利率, 贷款分期超期利率, 贷款超期扣分, 贷款最久毫秒, 贷款最高额, 贷款每分额度, 奖励分每分额度, 分期开启信用分, 贷款分期最久毫秒 } from "././star.mjs?v=v1797483922351";
-import { 像英文码, 译指令 } from "././translate.mjs?v=v1797483922351";
-import { biliUrl } from "./../media/music.mjs?v=v1797483922351";
-import { 灰混 } from "././cook.mjs?v=v1797483922351";
+import { S, dget, dn, dset, fmt, kfmt, n, pushLog, wait, ymd, 去星甲, 官方群链接常量 } from "./../core/base.mjs?v=v1797484926765";
+import { actBtn, btn, reply, row, 蓝链 } from "./../core/qq.mjs?v=v1797484926765";
+import { P } from "./../core/util.mjs?v=v1797484926765";
+import { 英文别名 } from "././boss.mjs?v=v1797484926765";
+import { addCoin, addCore, attrs, gid, giveItem, hasAcc } from "././player.mjs?v=v1797484926765";
+import { tProg } from "././progress.mjs?v=v1797484926765";
+import { 世界资金初始, 信用上限, 信用档, 信用默认, 捐款加分单位, 捐款单次加分上限, 贷款小时利率, 贷款阶梯天数, 贷款阶梯小时, 贷款阶梯利率, 贷款小时利率档, 借款计息小时, 贷款超期利率, 贷款分期超期利率, 贷款超期扣分, 贷款最久毫秒, 贷款最高额, 贷款每分额度, 奖励分每分额度, 分期开启信用分, 贷款分期最久毫秒 } from "././star.mjs?v=v1797484926765";
+import { 像英文码, 译指令 } from "././translate.mjs?v=v1797484926765";
+import { biliUrl } from "./../media/music.mjs?v=v1797484926765";
+import { 灰混 } from "././cook.mjs?v=v1797484926765";
 
 export function 取信用分(ctx, u) {
   // 注意：0 是合法分数（失信），不能写成 `Number(v) || 默认` —— 那样 0 会被吞掉变回默认分

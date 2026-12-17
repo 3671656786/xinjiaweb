@@ -7,7 +7,7 @@
 //   https://bot.qq.com/wiki/develop/api-v2/autogen/api/v2_users_user_id_upload_prepare.post.html
 //   https://bot.qq.com/wiki/develop/api-v2/autogen/api/v2_groups_group_id_upload_part_finish.post.html
 import crypto from "node:crypto";
-import { S } from "./../core/base.mjs?v=v1797483922351";
+import { S } from "./../core/base.mjs?v=v1797484926765";
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
 const 二进制直传上限 = 5 * 1024 * 1024;   // 官方：file_data 直传上限 5M

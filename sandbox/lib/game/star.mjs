@@ -1,10 +1,10 @@
 // lib/game/star.mjs —— 由 index.mjs 拆分（3.0.0）；本文件只放该模块自己的实现，跨模块依赖见顶部 import。
-import { S, dget, dn, dset, kfmt, n, rnd, ymd } from "./../core/base.mjs?v=v1797483922351";
-import { actBtn, btn, reply, row, 蓝字, 蓝链 } from "./../core/qq.mjs?v=v1797483922351";
-import { P } from "./../core/util.mjs?v=v1797483922351";
-import { 灰块, 灰混 } from "././cook.mjs?v=v1797483922351";
-import { addCoin, addCore, attrs, recPwr, 乘奖励, 加经验 } from "././player.mjs?v=v1797483922351";
-import { tProg } from "././progress.mjs?v=v1797483922351";
+import { S, dget, dn, dset, kfmt, n, rnd, ymd } from "./../core/base.mjs?v=v1797484926765";
+import { actBtn, btn, reply, row, 蓝字, 蓝链 } from "./../core/qq.mjs?v=v1797484926765";
+import { P } from "./../core/util.mjs?v=v1797484926765";
+import { 灰块, 灰混 } from "././cook.mjs?v=v1797484926765";
+import { addCoin, addCore, attrs, recPwr, 乘奖励, 加经验 } from "././player.mjs?v=v1797484926765";
+import { tProg } from "././progress.mjs?v=v1797484926765";
 
 
 /* ============================================================

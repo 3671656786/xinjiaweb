@@ -1,9 +1,9 @@
 // lib/game/图片开关.mjs —— 3.5.4：群级「图片功能」开关（默认关）
 // 仅群主 / 管理员 / 主人可设；按群 openid 隔离。之后新增的图片功能界面统一读这个开关。
-import { S, ds, dset } from "./../core/base.mjs?v=v1797483922351";
-import { reply, row, btn } from "./../core/qq.mjs?v=v1797483922351";
-import { isGm } from "./../core/util.mjs?v=v1797483922351";
-import { isOwner } from "./../admin/admin.mjs?v=v1797483922351";
+import { S, ds, dset } from "./../core/base.mjs?v=v1797484926765";
+import { reply, row, btn } from "./../core/qq.mjs?v=v1797484926765";
+import { isGm } from "./../core/util.mjs?v=v1797484926765";
+import { isOwner } from "./../admin/admin.mjs?v=v1797484926765";
 
 const 档 = "游戏数据/设置/图片功能.json";   // key = 群openid → "1"/"0"
 

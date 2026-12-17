@@ -3,8 +3,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { S } from "./../core/base.mjs?v=v1797483922351";
-import { 取Sharp, escXml, 运势字体 } from "./../ui/card.mjs?v=v1797483922351";
+import { S } from "./../core/base.mjs?v=v1797484926765";
+import { 取Sharp, escXml, 运势字体 } from "./../ui/card.mjs?v=v1797484926765";
 
 const 自身目录 = path.dirname(fileURLToPath(import.meta.url));
 const 插件根 = path.resolve(自身目录, "..", "..");

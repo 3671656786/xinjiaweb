@@ -1,11 +1,11 @@
 // lib/game/progress.mjs —— 由 index.mjs 拆分（3.0.0）；本文件只放该模块自己的实现，跨模块依赖见顶部 import。
-import { S, dget, dn, ds, dset, kfmt, rnd, ymd, 星甲前缀 } from "./../core/base.mjs?v=v1797483922351";
-import { actBtn, btn, reply, row, 蓝字 } from "./../core/qq.mjs?v=v1797483922351";
-import { P } from "./../core/util.mjs?v=v1797483922351";
-import { 天下楼层数 } from "././combat.mjs?v=v1797483922351";
-import { 加信用分 } from "././credit.mjs?v=v1797483922351";
-import { 股事件 } from "././econ.mjs?v=v1797483922351";
-import { addCoin, addCore, attrs, giveItem, pwrOf, recPwr, 加经验 } from "././player.mjs?v=v1797483922351";
+import { S, dget, dn, ds, dset, kfmt, rnd, ymd, 星甲前缀 } from "./../core/base.mjs?v=v1797484926765";
+import { actBtn, btn, reply, row, 蓝字 } from "./../core/qq.mjs?v=v1797484926765";
+import { P } from "./../core/util.mjs?v=v1797484926765";
+import { 天下楼层数 } from "././combat.mjs?v=v1797484926765";
+import { 加信用分 } from "././credit.mjs?v=v1797484926765";
+import { 股事件 } from "././econ.mjs?v=v1797484926765";
+import { addCoin, addCore, attrs, giveItem, pwrOf, recPwr, 加经验 } from "././player.mjs?v=v1797484926765";
 
 
 /* ============================================================

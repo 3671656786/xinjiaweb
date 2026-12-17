@@ -78,8 +78,13 @@
       <section class="pl-card">
         <div class="pl-card-head"><h2>插件版本（GitHub Releases）</h2><button type="button" class="btn btn--secondary btn--sm" id="pl-plugin-refresh">刷新版本</button></div>
         <div class="pl-plugin" id="pl-plugin">
-          <p class="pl-hint">点击刷新拉取仓库最新版本与更新公告。</p>
+          <p class="pl-hint">点击刷新拉取仓库最新版本与更新公告（含 rc 预览版）。</p>
         </div>
+        <div class="pl-row">
+          <button type="button" class="btn btn--secondary" id="pl-plugin-check">检查插件更新</button>
+          <button type="button" class="btn btn--primary" id="pl-plugin-pull">更新体验插件（含 rc）</button>
+        </div>
+        <p class="pl-hint">从 GitHub Releases 下载最新代码包并覆盖在线体验副本，保留体验存档 data/；更新后自动热重载。</p>
       </section>
 
       <!-- 访问 IP -->

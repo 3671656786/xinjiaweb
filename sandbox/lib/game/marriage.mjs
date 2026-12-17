@@ -3,11 +3,11 @@
 //   · 结婚后：打「副本 / BOSS」时，**对象**额外获得 1% 经验 / 星羽 / 金币（只有这三项、只有 1%）
 //   · 可以离婚再换人；好感与婚姻是两套数据，离婚不清好感（再追同一人不用重新刷）
 //   · 数据：dataPath/游戏数据/社交/婚姻.json（带版本，读取兜底）
-import { S, dget, dset, kfmt, n } from "./../core/base.mjs?v=v1797483922351";
-import { actBtn, btn, reply, row, 蓝字 } from "./../core/qq.mjs?v=v1797483922351";
-import { P } from "./../core/util.mjs?v=v1797483922351";
-import { byGid, gid, hasItem, takeItem } from "./../game/player.mjs?v=v1797483922351";
-import { 灰混 } from "./../game/cook.mjs?v=v1797483922351";
+import { S, dget, dset, kfmt, n } from "./../core/base.mjs?v=v1797484926765";
+import { actBtn, btn, reply, row, 蓝字 } from "./../core/qq.mjs?v=v1797484926765";
+import { P } from "./../core/util.mjs?v=v1797484926765";
+import { byGid, gid, hasItem, takeItem } from "./../game/player.mjs?v=v1797484926765";
+import { 灰混 } from "./../game/cook.mjs?v=v1797484926765";
 
 const 档案路径 = "游戏数据/社交/婚姻.json";
 const 好感上限 = 1000;

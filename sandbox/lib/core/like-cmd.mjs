@@ -1,8 +1,8 @@
 // lib/core/like-cmd.mjs —— 3.3.5：判断一条文本是否「像本插件指令」
 // 用于「免前缀」群：无前缀的普通聊天不要进 dispatch（否则会被开头的绑定检查拦下弹「请先绑定账号」）。
 // 从完整菜单组 / 完全菜单组动态提取命令主体，避免手写清单与指令分支漂移。
-import { S } from "./base.mjs?v=v1797483922351";
-import { 完整菜单组, 完全菜单组 } from "./../ui/menu.mjs?v=v1797483922351";
+import { S } from "./base.mjs?v=v1797484926765";
+import { 完整菜单组, 完全菜单组 } from "./../ui/menu.mjs?v=v1797484926765";
 
 function 提取词表() {
   const set = new Set();

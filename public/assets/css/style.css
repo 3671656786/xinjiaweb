@@ -1961,3 +1961,4 @@ body.play-expanded::before {
 .guide-step p { margin: 0; font: 400 13px/22px var(--font-sans); color: var(--c-ink-700); }
 .guide-step code { padding: 1px 5px; border-radius: 4px; background: var(--c-primary-50); color: var(--c-primary-800); font: 500 12px var(--font-mono); }
 @media (min-width: 900px) { .guide-steps { grid-template-columns: repeat(3, 1fr); } }
+.log-md-badge { display: inline-block; padding: 2px 8px; margin: 0 4px 4px 0; border-radius: 4px; background: var(--c-primary-600); color: #fff; font: 600 11px/18px var(--font-sans); }

@@ -1,6 +1,6 @@
 // lib/game/开关.mjs —— 3.4.13 全局 / 群级开关
 // 统一放这里，避免散落在 router 里。所有开关均"读不到 = 默认值"，不写文件也能正确工作。
-import { S, dget, dset } from "./../core/base.mjs?v=v1797483922351";
+import { S, dget, dset } from "./../core/base.mjs?v=v1797484926765";
 
 const 档 = "游戏数据/设置/全局开关.json";   // key → "开"/"关"
 const 群档 = "游戏数据/设置/未知提示群开关.json"; // key=群openid → "开"/"关"（未设=跟随全局）

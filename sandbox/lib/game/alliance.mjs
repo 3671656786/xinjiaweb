@@ -1,13 +1,13 @@
 // lib/game/alliance.mjs —— 由 index.mjs 拆分（3.0.0）；本文件只放该模块自己的实现，跨模块依赖见顶部 import。
-import { S, dall, dget, dn, ds, dset, kfmt, rnd, ymd } from "./../core/base.mjs?v=v1797483922351";
-import { actBtn, btn, reply, row, 蓝字, 蓝链 } from "./../core/qq.mjs?v=v1797483922351";
-import { P, uid } from "./../core/util.mjs?v=v1797483922351";
-import { mine } from "././casual.mjs?v=v1797483922351";
-import { 灰混 } from "././cook.mjs?v=v1797483922351";
-import { 扣世界资金, 资金见底 } from "././credit.mjs?v=v1797483922351";
-import { GOODS } from "././farm.mjs?v=v1797483922351";
-import { addCoin, addContrib, addCore, addXp, attrs, byGid, gid, giveItem, hasItem, pwrOf, recPwr, takeItem, 加经验 } from "././player.mjs?v=v1797483922351";
-import { ALB, ALLI, AL_MAX, tInc, tProg, 联盟加入文件 } from "././progress.mjs?v=v1797483922351";
+import { S, dall, dget, dn, ds, dset, kfmt, rnd, ymd } from "./../core/base.mjs?v=v1797484926765";
+import { actBtn, btn, reply, row, 蓝字, 蓝链 } from "./../core/qq.mjs?v=v1797484926765";
+import { P, uid } from "./../core/util.mjs?v=v1797484926765";
+import { mine } from "././casual.mjs?v=v1797484926765";
+import { 灰混 } from "././cook.mjs?v=v1797484926765";
+import { 扣世界资金, 资金见底 } from "././credit.mjs?v=v1797484926765";
+import { GOODS } from "././farm.mjs?v=v1797484926765";
+import { addCoin, addContrib, addCore, addXp, attrs, byGid, gid, giveItem, hasItem, pwrOf, recPwr, takeItem, 加经验 } from "././player.mjs?v=v1797484926765";
+import { ALB, ALLI, AL_MAX, tInc, tProg, 联盟加入文件 } from "././progress.mjs?v=v1797484926765";
 
 export function 联盟记录文件(name) { return "游戏数据/星舰数据/联盟数据/" + name + "/记录.json"; }
 

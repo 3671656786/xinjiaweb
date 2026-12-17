@@ -4,8 +4,8 @@
 // 官方接口（用户实测可用）：
 //   GET https://q.qq.com/ide/devtoolAuth/GetLoginCode            → { code:0, data:{ code } }
 //   GET https://q.qq.com/ide/devtoolAuth/syncScanSateGetTicket?code=xxx → { code:0, data:{ code, ticket?, uin? } }
-import { S, ds, dset, dget, dall, ymd, fmt } from "./../core/base.mjs?v=v1797483922351";
-import { reply, row, btn, actBtn, 蓝字 } from "./../core/qq.mjs?v=v1797483922351";
+import { S, ds, dset, dget, dall, ymd, fmt } from "./../core/base.mjs?v=v1797484926765";
+import { reply, row, btn, actBtn, 蓝字 } from "./../core/qq.mjs?v=v1797484926765";
 
 const 档绑定 = "游戏数据/群管/绑定.json";       // key=QQ号 → { openid, 时间 }
 const 档绑定反查 = "游戏数据/群管/绑定反查.json"; // key=openid → { qq, 时间 }

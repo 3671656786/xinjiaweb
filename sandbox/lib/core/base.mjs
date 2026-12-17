@@ -1,5 +1,5 @@
 // lib/core/base.mjs —— 由 index.mjs 拆分（3.0.0）；本文件只放该模块自己的实现，跨模块依赖见顶部 import。
-import { P } from "././util.mjs?v=v1797483922351";
+import { P } from "././util.mjs?v=v1797484926765";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -47,7 +47,7 @@ export const 自身目录 = (() => {
 
 
 
-export const 版本 = "3.5.6-rc.5";
+export const 版本 = "3.5.6-rc.6";
 
 
 // 2.6.0：最高权限者改为「插件配置」可改（控制台 → 插件 → GF-plugin-xjyl → 配置）

@@ -1,10 +1,10 @@
 // lib/media/parseCmd.mjs —— 3.3.0 解析命令 + 群自动解析开关
-import { S, dget, dset, escMd, mdImg } from "./../core/base.mjs?v=v1797483922351";
-import { reply, row, btn, sendVideo, sendMedia } from "./../core/qq.mjs?v=v1797483922351";
-import { isGm } from "./../core/util.mjs?v=v1797483922351";
-import { isOwner } from "./../admin/admin.mjs?v=v1797483922351";
-import { parseLink, findUrl, detectPlatform, 平台名 } from "./parse.mjs?v=v1797483922351";
-import { 上传视频取信息, 预检体积, 上传体积上限 } from "./upload-video.mjs?v=v1797483922351";
+import { S, dget, dset, escMd, mdImg } from "./../core/base.mjs?v=v1797484926765";
+import { reply, row, btn, sendVideo, sendMedia } from "./../core/qq.mjs?v=v1797484926765";
+import { isGm } from "./../core/util.mjs?v=v1797484926765";
+import { isOwner } from "./../admin/admin.mjs?v=v1797484926765";
+import { parseLink, findUrl, detectPlatform, 平台名 } from "./parse.mjs?v=v1797484926765";
+import { 上传视频取信息, 预检体积, 上传体积上限 } from "./upload-video.mjs?v=v1797484926765";
 
 const 档开关 = "游戏数据/设置/自动解析.json";   // key=群openid → "开"/"关"
 

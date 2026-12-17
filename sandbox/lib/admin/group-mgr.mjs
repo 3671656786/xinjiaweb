@@ -3,12 +3,12 @@
 //  · 入群申请列表：正常字体 + 黑字混用，支持单个 / 批量同意拒绝
 //  · 进退群通知开关（复用 P.入群欢迎）、禁言 / 解禁 / 禁言状态、撤回消息
 //  · 入群申请来自 GROUP_JOIN_REQUEST 事件（由 hooks.plugin_onevent 调 记录入群申请 落入本地存档）
-import { S, dget, dset } from "./../core/base.mjs?v=v1797483922351";
-import { reply, row, btn, actBtn, api, 蓝字 } from "./../core/qq.mjs?v=v1797483922351";
-import { P, uid } from "./../core/util.mjs?v=v1797483922351";
-import { 读绑定 } from "./../admin/bind.mjs?v=v1797483922351";
-import { isGm } from "./../core/util.mjs?v=v1797483922351";
-import { isOwner } from "./../admin/admin.mjs?v=v1797483922351";
+import { S, dget, dset } from "./../core/base.mjs?v=v1797484926765";
+import { reply, row, btn, actBtn, api, 蓝字 } from "./../core/qq.mjs?v=v1797484926765";
+import { P, uid } from "./../core/util.mjs?v=v1797484926765";
+import { 读绑定 } from "./../admin/bind.mjs?v=v1797484926765";
+import { isGm } from "./../core/util.mjs?v=v1797484926765";
+import { isOwner } from "./../admin/admin.mjs?v=v1797484926765";
 
 // 自己的存档路径（不入 P 常量，避免动核心）
 const 档入群申请 = "游戏数据/群管/入群申请.json";

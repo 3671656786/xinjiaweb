@@ -14,6 +14,11 @@ const REPO = 'https://github.com/3671656786/xinjiaweb.git';
 // 本地直连 GitHub 失败（fetch-pack / index-pack 错误），统一走 gh-proxy.com 加速代理
 const PROXY = 'https://gh-proxy.com/';
 const TOKEN_FILE = path.resolve(ROOT, '..', 'tools', 'web.github-token');
+const SSH_KEY = 'C:/Users/123/.ssh/id_ed25519';
+// 上传走 SSH 443（22 端口常被封，仿插件发布脚本）；失败回退 HTTPS+token
+const SSH_CMD = `ssh -i ${SSH_KEY} -o HostName=ssh.github.com -o Port=443 ` +
+  '-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=15';
+const SSH_REPO = 'git@github.com:3671656786/xinjiaweb.git';
 function proxyGitUrl(token) {
   return PROXY + 'https://' + token + '@github.com/3671656786/xinjiaweb.git';
 }
@@ -23,6 +28,21 @@ function maskToken(text) {
 
 function run(cmd, args, opts) {
   return spawnSync(cmd, args, Object.assign({ cwd: ROOT, encoding: 'utf8', shell: false, windowsHide: true }, opts || {}));
+}
+
+// push：SSH 443 优先，失败回退 HTTPS+token（GH_SSL_NO_VERIFY 兼容 schannel）
+function pushCode(cwd, token) {
+  if (fs.existsSync(SSH_KEY)) {
+    const r = run('git', ['push', SSH_REPO, 'HEAD:main'], {
+      cwd, env: Object.assign({}, process.env, { GIT_SSH_COMMAND: SSH_CMD })
+    });
+    if (r.status === 0) { console.log('上传方式：SSH(443)'); return r; }
+    console.log('SSH 上传失败，回退 HTTPS+token：' + maskToken(String(r.stderr || '').slice(0, 160)));
+  }
+  const httpsUrl = REPO.replace('https://', `https://${token}@`);
+  const r2 = run('git', ['-c', 'http.sslVerify=false', 'push', httpsUrl, 'HEAD:main'], { cwd });
+  if (r2.status === 0) console.log('上传方式：HTTPS+token');
+  return r2;
 }
 function bump(v) {
   const m = String(v).match(/^(\d+)\.(\d+)\.(\d+)$/);
@@ -138,7 +158,7 @@ async function main() {
     run('git', ['add', '-A'], { cwd: cloneDir });
     const cr = run('git', ['commit', '-q', '--allow-empty', '-m', `v${next} ${note}`], { cwd: cloneDir });
     if (cr.status !== 0) { console.log('无代码变更需要提交'); return; }
-    const pr = run('git', ['push', url, 'HEAD:main'], { cwd: cloneDir });
+    const pr = pushCode(cloneDir, token);
     if (pr.status !== 0) {
       console.error('推送失败:', maskToken(String(pr.stderr || '').slice(0, 500)));
       process.exit(1);

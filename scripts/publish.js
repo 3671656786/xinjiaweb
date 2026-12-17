@@ -11,7 +11,15 @@ const { spawnSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
 const TMP_ROOT = path.resolve(ROOT, '..', 'publish-tmp'); // 仓库相关临时文件统一放 .workbuddy
 const REPO = 'https://github.com/3671656786/xinjiaweb.git';
+// 本地直连 GitHub 失败（fetch-pack / index-pack 错误），统一走 gh-proxy.com 加速代理
+const PROXY = 'https://gh-proxy.com/';
 const TOKEN_FILE = path.resolve(ROOT, '..', 'tools', 'web.github-token');
+function proxyGitUrl(token) {
+  return PROXY + 'https://' + token + '@github.com/3671656786/xinjiaweb.git';
+}
+function maskToken(text) {
+  return String(text || '').replace(/ghp_[A-Za-z0-9]+/g, 'ghp_***').replace(/https:\/\/[^/@\s]+@/g, 'https://***@');
+}
 
 function run(cmd, args, opts) {
   return spawnSync(cmd, args, Object.assign({ cwd: ROOT, encoding: 'utf8', shell: false, windowsHide: true }, opts || {}));
@@ -39,7 +47,7 @@ function createRelease(version, note, token) {
       body: note + '\n\n源码直达：' + REPO.replace('.git', '') + '（git clone 拉取源码，无压缩包）',
       draft: false, prerelease: false });
     const req = https.request({
-      hostname: 'api.github.com', path: '/repos/3671656786/xinjiaweb/releases', method: 'POST',
+      hostname: 'gh-proxy.com', path: '/https://api.github.com/repos/3671656786/xinjiaweb/releases', method: 'POST',
       headers: { 'Authorization': 'Bearer ' + token, 'User-Agent': 'xinjiaweb-publish',
         'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json',
         'Content-Length': Buffer.byteLength(body) }
@@ -110,17 +118,14 @@ async function main() {
     }
     const token = getToken();
     if (!token) { console.log('未找到令牌，源码已准备但未推送。请配置 web.github-token'); return; }
-    const url = REPO.replace('https://', `https://${token}@`);
+    const url = proxyGitUrl(token);
 
-    // 关键：先克隆远程仓库（保留历史），用 git rm 清空旧版源码，再放入新文件，
-    // 最后普通 push（非 -f）。这样线上 install.sh 的 git pull --ff-only 能正常快进。
+    // 关键：经 gh-proxy 克隆远程仓库（保留历史），清空索引后放入新源码，普通 push（非 -f）。
+    // 用 --filter=blob:none 稀疏克隆：本地直连 GitHub 会因 index-pack 失败/超慢，代理 + 稀疏实测稳定。
     const cloneDir = tmp + '-git';
-    // 优先完整克隆（浅克隆在部分网络下 index-pack 失败）；失败再试浅克隆
-    let cl = run('git', ['clone', '-q', '--branch', 'main', url, cloneDir], { cwd: tmp });
-    if (cl.status !== 0) {
-      cl = run('git', ['clone', '-q', '--depth', '1', '--branch', 'main', url, cloneDir], { cwd: tmp });
-    }
-    if (cl.status !== 0) throw new Error('克隆远程仓库失败：' + String(cl.stderr || '').slice(0, 200).replace(new RegExp(token, 'g'), '***'));
+    let cl = run('git', ['clone', '-q', '--filter=blob:none', '--branch', 'main', url, cloneDir], { cwd: tmp });
+    if (cl.status !== 0) cl = run('git', ['clone', '-q', '--branch', 'main', url, cloneDir], { cwd: tmp });
+    if (cl.status !== 0) throw new Error('克隆远程仓库失败：' + maskToken(String(cl.stderr || '').slice(0, 200)));
     // 清空索引（纯 git 索引操作，不触碰任何文件），随后复制新源码，
     // git add -A 会自动把「仓库有、本地无」的旧文件标记为删除，保持源码与仓库一致。
     run('git', ['read-tree', '--empty'], { cwd: cloneDir });
@@ -133,9 +138,9 @@ async function main() {
     run('git', ['add', '-A'], { cwd: cloneDir });
     const cr = run('git', ['commit', '-q', '--allow-empty', '-m', `v${next} ${note}`], { cwd: cloneDir });
     if (cr.status !== 0) { console.log('无代码变更需要提交'); return; }
-    const pr = run('git', ['push', 'origin', 'HEAD:main'], { cwd: cloneDir });
+    const pr = run('git', ['push', url, 'HEAD:main'], { cwd: cloneDir });
     if (pr.status !== 0) {
-      console.error('推送失败:', String(pr.stderr || '').slice(0, 500).replace(new RegExp(token, 'g'), '***'));
+      console.error('推送失败:', maskToken(String(pr.stderr || '').slice(0, 500)));
       process.exit(1);
     }
     console.log(`已推送源码到 ${REPO} (main)，版本 v${next}`);

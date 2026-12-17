@@ -12,3 +12,5 @@ db/sessions.json
 .update-backup/
 sessions.json
 logs/
+
+.git.bak-*/

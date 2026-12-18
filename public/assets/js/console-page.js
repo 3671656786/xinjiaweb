@@ -130,6 +130,12 @@
   fillForm(localState());
   refreshUsage();
 
+  // 用量与云端存档会随独立体验页聊天持续增长：定时 + 切回页面时自动刷新，避免显示陈旧数字
+  window.setInterval(refreshUsage, 15000);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) refreshUsage();
+  });
+
   // 自动上传开关：与体验页共用本地持久状态
   syncBtn.addEventListener('click', function () {
     var on = !readAutoSync();

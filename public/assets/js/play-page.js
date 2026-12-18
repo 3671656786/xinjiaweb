@@ -453,6 +453,11 @@
   renderMessages();
   paintSyncBtn(readAutoSync());
   refreshUsage();
+  // 用量随聊天持续增长：定时 + 切回页面时刷新，避免显示陈旧数字
+  window.setInterval(refreshUsage, 15000);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) refreshUsage();
+  });
   var newBtn = document.getElementById('pp-new');
   if (newBtn) newBtn.addEventListener('click', newSession);
 

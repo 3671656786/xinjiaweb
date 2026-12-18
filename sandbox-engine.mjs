@@ -120,11 +120,31 @@ export function getSandboxInfo() {
   return { version, changelogCount: changelog.length, playerKey: 体验者OPENID };
 }
 
+// 3.5.x 起公告改为结构化字段（说明/新增/优化/调整/修复/升级清单），不再有单一「正文」。
+// 官网 /api/changelog 只认 {版本,标题,正文}，这里把结构化字段拼成 Markdown 正文，
+// 同时兼容旧格式的 x.正文，避免历史公告展开后空白。
+function changelogToMarkdown(x) {
+  if (x.正文) return String(x.正文);
+  const parts = [];
+  if (x.说明) parts.push(String(x.说明));
+  const sections = [
+    ['新增', x.新增], ['优化', x.优化], ['调整', x.调整],
+    ['修复', x.修复], ['升级清单', x.升级清单]
+  ];
+  for (const [label, value] of sections) {
+    const arr = Array.isArray(value) ? value : (value ? [value] : []);
+    if (!arr.length) continue;
+    parts.push('### ' + label);
+    for (const item of arr) parts.push('- ' + String(item));
+  }
+  return parts.join('\n\n');
+}
+
 export function getChangelog() {
   return changelog.map((x) => ({
     版本: String(x.版本 || ''),
-    标题: String(x.标题 || ''),
-    正文: String(x.正文 || '')
+    标题: String(x.标题 || x.说明 || ''),
+    正文: changelogToMarkdown(x)
   }));
 }
 

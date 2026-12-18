@@ -31,6 +31,28 @@ function run(cmd, args, opts) {
 }
 function need(cmd) { return spawnSync(cmd, ['--version'], { shell: false, windowsHide: true }).status === 0; }
 function pm2Installed() { return need('pm2'); }
+// pm2 在 TTY 下 status/logs 会进入持续刷新模式，必须加超时 + 非交互参数
+function pm2Run(args, timeout) {
+  return run('pm2', args, {
+    timeout: timeout || 15000,
+    env: Object.assign({}, process.env, { TERM: 'dumb', NO_COLOR: '1' })
+  });
+}
+function pm2ProcessInfo() {
+  const j = pm2Run(['jlist'], 10000); // JSON 一次性输出，不进交互表格
+  try {
+    const list = JSON.parse(String(j.stdout || '').trim());
+    const mine = Array.isArray(list) ? list.filter(function (x) { return x && x.name === NAME; }) : [];
+    if (!mine.length) return 'PM2 中未找到 ' + NAME;
+    return mine.map(function (x) {
+      const m = x.monit || {};
+      return '  ' + NAME + ' #' + x.pm_id + '  状态=' + (m.status || '?') +
+        '  重启=' + (x.restart_time || 0) + '次  内存=' + Math.round((m.memory || 0) / 1048576) + 'MB';
+    }).join('\n');
+  } catch (_) {
+    return String(j.stdout || j.stderr || 'PM2 状态读取失败').trim().slice(0, 400);
+  }
+}
 function portBusy() {
   const r = run(process.execPath, ['-e', `const n=require('net');const s=n.createServer();s.once('error',()=>process.exit(1));s.once('listening',()=>{s.close();process.exit(0)});s.listen(${PORT},'127.0.0.1')`]);
   return r.status !== 0;
@@ -39,16 +61,16 @@ function line(title) { console.log('  ' + C.D + '── ' + title + ' ' + '─'.
 
 function doStart() {
   if (portBusy()) { console.log('端口 ' + PORT + ' 已被占用，跳过启动'); return; }
-  if (pm2Installed()) console.log(String(run('pm2', ['start', 'ecosystem.config.js']).stdout || ''));
+  if (pm2Installed()) console.log(String(pm2Run(['start', 'ecosystem.config.js']).stdout || ''));
   else { const c = spawn(process.execPath, ['server-pm2.js'], { cwd: ROOT, detached: true, stdio: 'ignore' }); c.unref(); console.log('已后台启动 PID', c.pid); }
 }
 function doStop() {
-  if (pm2Installed()) console.log(String(run('pm2', ['stop', NAME]).stdout || ''));
+  if (pm2Installed()) console.log(String(pm2Run(['stop', NAME]).stdout || ''));
   else if (process.platform === 'win32') { run('taskkill', ['/F', '/IM', 'node.exe']); console.log('已停止'); }
   else { run('pkill', ['-f', 'server-pm2.js']); console.log('已停止'); }
 }
 function doRestart() {
-  if (pm2Installed()) console.log(String(run('pm2', ['restart', NAME]).stdout || ''));
+  if (pm2Installed()) console.log(String(pm2Run(['restart', NAME]).stdout || ''));
   else { doStop(); doStart(); }
 }
 function doDeps() {
@@ -64,7 +86,7 @@ function doDeps() {
 }
 function doStatus() {
   console.log('端口占用: ' + (portBusy() ? '是（服务可能运行中）' : '否（服务未运行）'));
-  if (pm2Installed()) console.log(String(run('pm2', ['status', NAME]).stdout || ''));
+  if (pm2Installed()) console.log(pm2ProcessInfo());
   const r = run(process.execPath, ['scripts/auto-update.js', 'check'], { timeout: 30000 });
   console.log(String(r.stdout || r.stderr || '').trim() || '更新检查超时（不影响服务状态）');
 }
@@ -91,7 +113,8 @@ function doRollback() {
   console.log(String(c.stdout || c.stderr || '').trim());
 }
 function doLogs() {
-  if (pm2Installed()) console.log(String(run('pm2', ['logs', NAME, '--lines', '30']).stdout || '').slice(-4000));
+  // --nostream：只输出最近 N 行后退出，避免 pm2 logs 持续跟踪卡住菜单
+  if (pm2Installed()) console.log(String(pm2Run(['logs', NAME, '--lines', '30', '--nostream'], 15000).stdout || '').slice(-4000));
   else { const f = path.join(ROOT, 'logs', 'start.log'); console.log(fs.existsSync(f) ? fs.readFileSync(f, 'utf8').slice(-4000) : '无日志文件'); }
 }
 

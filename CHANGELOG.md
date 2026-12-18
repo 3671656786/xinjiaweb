@@ -1,3 +1,9 @@
+## v1.1.6
+- 修复xinjia选4卡pm2界面
+
+## v1.1.6
+- 修复 xinjia 菜单选 4「查看状态」进入 pm2 持续刷新表格、无法退出：pm2 status 改用 jlist 一次性 JSON 输出 + 15s 超时；pm2 logs 加 --nostream；start/stop/restart 也加超时保护。
+
 ## v1.1.5
 - 修复数据控制台滚动
 

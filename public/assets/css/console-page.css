@@ -1,4 +1,6 @@
 /* 数据控制台补充样式（复用 play-page.css 的 pp-* 基础） */
+/* 覆盖 play-page.css 的「固定视口 + overflow:hidden」：控制台内容多，需要整页滚动 */
+.pp-page { height: auto; min-height: 100dvh; overflow: visible; }
 .cc-intro { padding: 14px 16px; border: 1px solid var(--c-primary-200); border-left: 4px solid var(--c-primary-600); border-radius: 12px; background: var(--c-primary-50); font: 400 13px/21px var(--font-sans); color: var(--c-ink-700); }
 .cc-intro strong { display: block; margin-bottom: 4px; color: var(--c-primary-800); font-size: 14px; }
 .cc-intro p { margin: 4px 0 0; }

@@ -185,13 +185,56 @@ function rollback() {
   console.log(`已回滚 ${n} 个代码文件到版本 ${snap.version}`);
 }
 
-function main() {
+// check 用 HTTP 直读远程 package.json，避免 git clone（慢且易卡）；失败回退 clone
+async function quickCheck(cfg) {
+  const raw = 'https://raw.githubusercontent.com/' +
+    String(cfg.repoHttps).replace(/^https?:\/\/(github\.com\/)?/, '').replace(/\.git$/, '') +
+    '/' + (cfg.branch || 'main') + '/package.json';
+  const urls = [raw];
+  if (cfg.source === 'proxy' || cfg.source === 'gh-proxy' || cfg.source === 'ghproxy') {
+    urls.unshift(String(cfg.proxyPrefix || 'https://gh-proxy.com/').replace(/\/$/, '') + '/' + raw.replace(/^https?:\/\//, ''));
+  } else {
+    // token 源也加代理兜底：直连失败时用代理（本地网络常见）
+    urls.push(String(cfg.proxyPrefix || 'https://gh-proxy.com/').replace(/\/$/, '') + '/' + raw.replace(/^https?:\/\//, ''));
+  }
+  for (const u of urls) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8000);
+      const res = await fetch(u, { signal: controller.signal, headers: { 'User-Agent': 'xinjiaweb-update-check' } });
+      clearTimeout(timer);
+      if (!res.ok) continue;
+      const j = JSON.parse(await res.text());
+      if (j && j.version) return j.version;
+    } catch (_) { /* 试下一个源 */ }
+  }
+  return null;
+}
+
+async function mainAsync() {
   const action = (process.argv[2] || 'check').toLowerCase();
   const cfg = loadConfig();
   console.log('更新源:', cfg.source, '仓库:', cfg.repoHttps);
 
   if (action === 'config') { console.log(JSON.stringify(cfg, null, 2)); return; }
   if (action === 'rollback') { rollback(); return; }
+  if (action === 'check') {
+    const localVer = readVersion();
+    const remoteVer = await quickCheck(cfg);
+    if (remoteVer) {
+      console.log('本地版本:', localVer, '仓库版本:', remoteVer);
+      const cmp = (a, b) => {
+        const pa = String(a).split('.').map(Number), pb = String(b).split('.').map(Number);
+        for (let i = 0; i < 3; i++) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0); }
+        return 0;
+      };
+      const d = cmp(remoteVer, localVer);
+      console.log(d > 0 ? `有新版本：${localVer} → ${remoteVer}` :
+        (d < 0 ? '本地版本领先仓库（无需更新）' : '已是最新版本'));
+      return;
+    }
+    console.log('快速检测失败，回退 git 克隆...');
+  }
 
   const tmp = tmpClone(cfg);
   try {
@@ -228,5 +271,4 @@ function main() {
   }
 }
 
-try { main(); }
-catch (e) { console.error('更新失败:', e.message); process.exit(1); }
+mainAsync().catch(function (e) { console.error('更新失败:', e.message); process.exit(1); });

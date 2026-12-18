@@ -153,7 +153,9 @@
 .pp-h { margin: 8px 0 4px; padding-left: 8px; border-left: 2px solid var(--c-primary-300); font-weight: 600; }
 .pp-h:first-child { margin-top: 0; }
 .pp-quote { margin: 6px 0; font-size: 12px; line-height: 19px; color: var(--c-ink-500); }
-.pp-at { padding: 0 6px; border-radius: 10px; background: var(--c-primary-100); color: var(--c-primary-700); font-size: 12px; }
+.pp-at { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border: 0; border-radius: 10px; background: var(--c-primary-100); color: var(--c-primary-700); font: 500 12px/1.4 var(--font-sans); }
+.pp-at-btn { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pp-at-btn:hover { background: var(--c-primary-200); }
 /* QQ 风格指令按钮：白底 + 清晰边框 + 44px 触摸目标 */
 .pp-cmd {
   display: inline-flex;
@@ -434,3 +436,14 @@
   .qq-shell { grid-template-columns: 220px 1fr 240px; }
   .qq-info { display: flex; }
 }
+
+/* 存档三段用量：总/数据/聊天，响应式 */
+.pp-usage-detail { display: block; margin-top: 2px; font-size: 11px; color: var(--c-ink-500); font-weight: 400; }
+@media (min-width: 768px) { .pp-usage-detail { font-size: 12px; } }
+
+/* QQ 专属：bot 消息底部操作栏（回复/复制），仿 QQ 客户端链接样式 */
+.pp-msg-actions { display: flex; gap: 12px; margin: 2px 0 0 46px; align-items: center; }
+.pp-msg-act { display: inline-flex; align-items: center; gap: 3px; min-height: 26px; padding: 2px 4px; border: 0; background: transparent; color: var(--c-ink-500); font: 400 11px/1.4 var(--font-sans); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.pp-msg-act:hover, .pp-msg-act:focus-visible { color: var(--c-primary-700); }
+.pp-msg-act-sep { color: var(--c-line-strong); font-size: 11px; }
+@media (max-width: 480px) { .pp-msg-actions { margin-left: 40px; gap: 14px; } .pp-msg-act { min-height: 32px; } }

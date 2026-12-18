@@ -108,13 +108,18 @@
     return state;
   }
   function loadCloud() {
-    return fetch('/api/play/save?deviceId=' + encodeURIComponent(deviceId), { credentials: 'same-origin' })
+    return fetch('/api/play/save?deviceId=' + encodeURIComponent(deviceId) + '&t=' + Date.now(),
+      { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; });
   }
   function refreshUsage() {
     loadCloud().then(function (data) {
       if (data && data.ok) {
-        usageEl.textContent = '已用 ' + fmt(data.bytes) + ' / 5 MB';
+        var total = Number(data.bytes) || 0;
+        var dBytes = Number(data.dataBytes) || 0;
+        var cBytes = Number(data.chatBytes) || 0;
+        usageEl.innerHTML = '已用 ' + fmt(total) + ' / 5 MB' +
+          '<span class="pp-usage-detail">总 ' + fmt(total) + ' · 数据 ' + fmt(dBytes) + ' · 聊天 ' + fmt(cBytes) + '</span>';
         fillForm(data.state);
       } else usageEl.textContent = '无云端存档';
     }).catch(function () { usageEl.textContent = '读取失败'; });

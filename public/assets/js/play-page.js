@@ -211,6 +211,7 @@
       store.push(html);
       return '\u0000' + key + '\u0000';
     }
+    // @玩家：QQ 专属 mark，体验页保持只读文本（不做成按钮）
     s = s.replace(/&lt;@[A-Za-z0-9_-]{6,64}&gt;/g, function () {
       return hold('<span class="pp-at">@玩家</span>');
     });
@@ -298,6 +299,17 @@
     else bubble.textContent = text;
     if (role !== 'sys') li.appendChild(av);
     li.appendChild(bubble);
+    // QQ 专属：bot 消息下方的操作栏（复制 / 回复 / 赞），QQ 客户端自带、插件回复里没有，这里适配
+    if (role === 'bot') {
+      var bar = document.createElement('div');
+      bar.className = 'pp-msg-actions';
+      // QQ 客户端对 bot 消息自动附加「回复 / 复制」，这里按同样的位置与文案适配
+      bar.innerHTML =
+        '<button type="button" class="pp-msg-act" data-act="reply">回复</button>' +
+        '<span class="pp-msg-act-sep">/</span>' +
+        '<button type="button" class="pp-msg-act" data-act="copy">复制</button>';
+      li.appendChild(bar);
+    }
     log.appendChild(li);
     if (nearBottom) log.scrollTop = log.scrollHeight;
   }
@@ -436,12 +448,17 @@
   /* ---------- 存档接口 ---------- */
   function refreshUsage() {
     if (!usageEl) return;
-    fetch('/api/play/save?deviceId=' + encodeURIComponent(deviceId), { credentials: 'same-origin' })
+    fetch('/api/play/save?deviceId=' + encodeURIComponent(deviceId) + '&t=' + Date.now(),
+      { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) {
         if (!data || !data.ok) { usageEl.textContent = '服务器存档：0 B / 5 MB'; return; }
-        var pct = Math.min(100, Math.round(data.bytes / LIMIT * 100));
-        usageEl.textContent = '服务器存档：' + fmtBytes(data.bytes) + ' / 5 MB（' + pct + '%）';
+        var total = Number(data.bytes) || 0;
+        var dBytes = Number(data.dataBytes) || 0;
+        var cBytes = Number(data.chatBytes) || 0;
+        var pct = Math.min(100, Math.round(total / LIMIT * 100));
+        usageEl.innerHTML = '服务器存档：' + fmtBytes(total) + ' / 5 MB（' + pct + '%）' +
+          '<span class="pp-usage-detail">数据 ' + fmtBytes(dBytes) + ' · 聊天 ' + fmtBytes(cBytes) + '</span>';
       })
       .catch(function () { usageEl.textContent = '服务器存档：读取失败'; });
   }
@@ -541,6 +558,25 @@
 
   // 回复里的指令按钮：点击回填
   log.addEventListener('click', function (e) {
+    var act = e.target && e.target.closest ? e.target.closest('.pp-msg-act') : null;
+    if (act) {
+      var kind = act.getAttribute('data-act');
+      var bubble = act.closest('.pp-msg') && act.closest('.pp-msg').querySelector('.pp-bubble');
+      var text = bubble ? bubble.textContent : '';
+      if (kind === 'copy') {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () { announce('已复制消息'); })
+            .catch(function () { announce('复制失败，请长按选择'); });
+        } else announce('请使用长按选择复制');
+      } else if (kind === 'reply') {
+        // QQ 的「回复」：把该条消息要点引用到输入框，方便接着发指令
+        var first = (text.split(/\r?\n/).find(function (l) { return l.trim(); }) || '').trim().slice(0, 20);
+        input.value = first ? '回复「' + first + '」：' : '';
+        input.focus();
+        announce('已引用这条消息');
+      }
+      return;
+    }
     var btn = e.target && e.target.closest ? e.target.closest('.pp-cmd') : null;
     if (!btn || busy) return;
     input.value = btn.getAttribute('data-cmd') || '';
@@ -550,11 +586,14 @@
 
   /* ---------- 存档按钮 ---------- */
   document.getElementById('pp-download').addEventListener('click', function () {
-    // 下载全部对话 + 玩法数据，交由服务端加密后返回
+    // 玩法存档：只导出玩法数据 + 对话结构，聊天记录走独立的「导出聊天记录」
+    var st = Object.assign({}, readState());
+    delete st['xjyl/聊天记录.json'];
+    var lightSessions = sessions.map(function (s) { return { id: s.id, name: s.name }; });
     fetch('/api/play/export', {
       method: 'POST', credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
-      body: safeStringify({ v: 1, deviceId: deviceId, sessions: sessions, state: readState() })
+      body: safeStringify({ v: 1, deviceId: deviceId, sessions: lightSessions, state: st })
     })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('fail')); })
       .then(function (envelope) {
@@ -779,7 +818,8 @@
     if (closeBtn) closeBtn.addEventListener('click', function () { quickBox.setAttribute('hidden', ''); });
 
     // 云端恢复：合并本地与云端（去重、限 50）
-    fetch('/api/play/save?deviceId=' + encodeURIComponent(deviceId), { credentials: 'same-origin' })
+    fetch('/api/play/save?deviceId=' + encodeURIComponent(deviceId) + '&t=' + Date.now(),
+      { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) {
         var cloud = data && data.ok && data.state && data.state['xjyl/快捷命令.json'];

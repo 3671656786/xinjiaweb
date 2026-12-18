@@ -85,10 +85,11 @@ function doDeps() {
   }
 }
 function doStatus() {
+  // 只报本地状态，秒回；更新检测单独走选项 8（doCheck，联网较慢）
   console.log('端口占用: ' + (portBusy() ? '是（服务可能运行中）' : '否（服务未运行）'));
   if (pm2Installed()) console.log(pm2ProcessInfo());
-  const r = run(process.execPath, ['scripts/auto-update.js', 'check'], { timeout: 30000 });
-  console.log(String(r.stdout || r.stderr || '').trim() || '更新检查超时（不影响服务状态）');
+  else console.log('PM2: 未安装（使用 nohup 方式启动）');
+  console.log('本地版本: v' + VERSION);
 }
 function doUpdate() {
   const u = run(process.execPath, ['scripts/auto-update.js', 'pull']);
@@ -129,13 +130,13 @@ function menu() {
   console.log('  ' + C.Y + '1)' + C.R + ' 启动服务');
   console.log('  ' + C.Y + '2)' + C.R + ' 停止服务');
   console.log('  ' + C.Y + '3)' + C.R + ' 重启服务');
-  console.log('  ' + C.Y + '4)' + C.R + ' 查看状态  ' + C.D + '含版本与更新检测' + C.R);
+  console.log('  ' + C.Y + '4)' + C.R + ' 查看状态  ' + C.D + '仅本地状态，秒回' + C.R);
   line('数据与依赖');
   console.log('  ' + C.Y + '5)' + C.R + ' 检查 / 安装依赖');
   line('代码更新');
   console.log('  ' + C.Y + '6)' + C.R + ' 全量更新    ' + C.D + '从 GitHub 拉取，不动数据' + C.R);
   console.log('  ' + C.Y + '7)' + C.R + ' 更新体验插件 ' + C.D + '含 rc 版本' + C.R);
-  console.log('  ' + C.Y + '8)' + C.R + ' 检查是否有新版本');
+  console.log('  ' + C.Y + '8)' + C.R + ' 检查是否有新版本  ' + C.D + '联网检测，较慢' + C.R);
   console.log('  ' + C.Y + '9)' + C.R + ' 补全缺失文件  ' + C.D + '不覆盖已有' + C.R);
   console.log('  ' + C.Y + '10)' + C.R + ' 回滚更新');
   console.log('  ' + C.Y + '11)' + C.R + ' 查看日志' + (pm2Installed() ? '' : C.D + '（未使用 pm2）' + C.R));

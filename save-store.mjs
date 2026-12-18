@@ -17,6 +17,8 @@ const SAVE_ROOT = path.join(process.cwd(), '.cache', 'play-saves');
 const TTL_MS = 72 * 60 * 60 * 1000;
 const MAX_BYTES = 5 * 1024 * 1024;
 const DEVICE_RE = /^[A-Za-z0-9_-]{8,64}$/;
+// 聊天记录物理分离：玩法存档 state.json 与聊天记录 chat.json 分开存放
+const CHAT_KEY = 'xjyl/聊天记录.json';
 
 function deviceDir(deviceId) {
   if (!DEVICE_RE.test(String(deviceId || ''))) return null;
@@ -55,10 +57,19 @@ export function saveState(deviceId, state, opts) {
   if (!state || typeof state !== 'object' || Array.isArray(state)) {
     return { ok: false, error: '存档数据格式不正确' };
   }
-  const payload = JSON.stringify(state);
+  // 聊天记录与玩法数据物理分离：state.json 只存玩法，chat.json 只存聊天记录
+  const chatPart = state[CHAT_KEY];
+  const gameState = Object.assign({}, state);
+  delete gameState[CHAT_KEY];
+  const payload = JSON.stringify(gameState);
   const bytes = Buffer.byteLength(payload, 'utf8');
+  const chatPayload = chatPart === undefined ? '' : JSON.stringify(chatPart);
+  const chatBytes = Buffer.byteLength(chatPayload, 'utf8');
   if (bytes > MAX_BYTES) {
-    return { ok: false, error: '存档超过 5MB，请在下方删除部分数据后再试', bytes, maxBytes: MAX_BYTES };
+    return { ok: false, error: '玩法存档超过 5MB，请在下方删除部分数据后再试', bytes, maxBytes: MAX_BYTES };
+  }
+  if (chatBytes > MAX_BYTES) {
+    return { ok: false, error: '聊天记录超过 5MB，请删除部分对话后再试', bytes: chatBytes, maxBytes: MAX_BYTES };
   }
   const o = opts && typeof opts === 'object' ? opts : (typeof opts === 'boolean' ? { interactive: opts } : {});
   const interactive = o.interactive !== false;
@@ -79,6 +90,7 @@ export function saveState(deviceId, state, opts) {
       lastActiveAt: interactive ? now : (Number(prev.lastActiveAt) || now),
       createdAt: Number(prev.createdAt) || now,
       bytes,
+      chatBytes: chatPart === undefined ? (Number(prev.chatBytes) || 0) : chatBytes,
       manualUpload: o.fromUpload ? true : (prev.manualUpload || false),
       // 手动上传默认不同步；但用户在存档上显式开启后（prev.autoSync=true）保持开启
       autoSync: o.fromUpload ? false : (prev.manualUpload ? !!prev.autoSync : autoSync),
@@ -86,6 +98,8 @@ export function saveState(deviceId, state, opts) {
     };
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'state.json'), payload);
+    // 聊天记录独立文件：本次未带聊天 key 时保留原有 chat.json（避免聊天云存关闭时误删）
+    if (chatPart !== undefined) fs.writeFileSync(path.join(dir, 'chat.json'), chatPayload);
     fs.writeFileSync(metaFile, JSON.stringify(meta));
     return { ok: true, meta };
   } catch (_) {
@@ -102,16 +116,25 @@ export function loadState(deviceId) {
   const raw = safeReadJson(path.join(dir, 'state.json'), null);
   if (!meta || !raw) return { ok: false, error: '没有找到服务器存档' };
   const fresh = touch(metaFile) || meta;
+  // 聊天记录独立文件：合并回 state 供前端无感读取；同时给出三档大小
+  const chatFile = path.join(dir, 'chat.json');
+  const chat = fs.existsSync(chatFile) ? safeReadJson(chatFile, undefined) : undefined;
+  const merged = Object.assign({}, raw);
+  if (chat !== undefined) merged[CHAT_KEY] = chat;
+  const dataBytes = Number(fresh.bytes) || 0;
+  const chatBytes = Number(fresh.chatBytes) || 0;
   return {
     ok: true,
-    state: raw,
+    state: merged,
     savedAt: Number(fresh.savedAt) || 0,
     lastActiveAt: Number(fresh.lastActiveAt) || 0,
     manualUpload: !!fresh.manualUpload,
     autoSync: !!fresh.autoSync,
     expired: false,
-    bytes: Number(fresh.bytes) || 0,
-    hasChat: !!fresh.hasChat
+    bytes: dataBytes + chatBytes, // 总大小（兼容旧字段）
+    dataBytes,                    // 玩法数据大小
+    chatBytes,                    // 聊天记录大小
+    hasChat: !!fresh.hasChat || chat !== undefined
   };
 }
 
@@ -127,14 +150,27 @@ export function deleteState(deviceId, scope) {
     return { ok: true, scope: 'all', removed: [] };
   }
 
+  // 聊天记录已物理分离到 chat.json：scope=chat 直接删该文件，不动玩法 state
+  if (scope === 'chat') {
+    const chatFile = path.join(dir, 'chat.json');
+    let removed = false;
+    try { if (fs.existsSync(chatFile)) { fs.unlinkSync(chatFile); removed = true; } } catch (_) {}
+    const meta = safeReadJson(metaFile, {});
+    meta.chatBytes = 0;
+    meta.hasChat = false;
+    meta.savedAt = Date.now();
+    meta.lastActiveAt = Date.now();
+    try { fs.writeFileSync(metaFile, JSON.stringify(meta)); } catch (_) {}
+    return { ok: true, scope: 'chat', removed: removed ? ['chat.json'] : [], bytes: 0 };
+  }
+
   const stateFile = path.join(dir, 'state.json');
   const state = safeReadJson(stateFile, null);
   if (!state) return { ok: false, error: '存档数据损坏' };
   const GROUPS = {
     coins: ['金币.json', '存款-星羽.json', '星羽.json', '星核.json'],
     bag: ['星甲背包'],
-    stocks: ['股票'],
-    chat: ['最近消息.json']
+    stocks: ['股票']
   };
   const keys = GROUPS[scope];
   if (!keys) return { ok: false, error: '不支持的删除范围' };

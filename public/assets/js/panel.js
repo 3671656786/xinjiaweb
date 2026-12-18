@@ -56,8 +56,8 @@
     api('/api/admin/stats').then(function (j) {
       document.getElementById('pl-visits').textContent = j.visits || 0;
       document.getElementById('pl-uniq').textContent = j.uniqueIps || 0;
-      var days = j.days || {};
-      document.getElementById('pl-today').textContent = days[new Date().toISOString().slice(0, 10)] || 0;
+      // 今日访问取自 range 统计（本地 00:00 边界），不再用旧的 days 字段
+      document.getElementById('pl-today').textContent = (j.ranges && j.ranges.today) || 0;
       var ul = document.getElementById('pl-ip-list');
       ul.textContent = '';
       (j.topIps || []).forEach(function (x) {

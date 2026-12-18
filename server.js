@@ -471,6 +471,8 @@ app.get('/api/play/save', function (req, res) {
   const deviceId = String(req.query.deviceId || '');
   const result = saveStore.loadState(deviceId);
   if (!result.ok) return res.status(404).type('json').send(JSON.stringify({ error: result.error }));
+  // 用量需实时：禁止浏览器/代理缓存，否则发消息后刷新读到旧值
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
   res.type('json').send(JSON.stringify(result));
 });
 

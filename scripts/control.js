@@ -130,8 +130,13 @@ function interactive() {
       if (k === '0' || k.toLowerCase() === 'q' || k.toLowerCase() === 'exit') { rl.close(); return; }
       if (k === 'help') { console.log('命令: xinjia start|stop|restart|status|deps|update|plugin|check|fill|rollback|logs'); ask(); return; }
       const fn = ACTIONS[k];
-      if (fn) { try { fn(); } catch (e) { console.error('失败:', e.message); } }
-      else console.log('无效选择，请输入 0-11');
+      if (fn) {
+        try { fn(); } catch (e) { console.error('失败:', e.message); }
+        // 仿 notes：执行完等待确认再返回主菜单，方便看清输出
+        rl.question('\n' + C.D + '按回车返回主菜单...' + C.R, function () { console.log(''); ask(); });
+        return;
+      }
+      console.log('无效选择，请输入 0-11');
       console.log('');
       ask();
     });

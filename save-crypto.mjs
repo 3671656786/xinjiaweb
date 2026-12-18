@@ -40,9 +40,12 @@ export function encryptPayload(obj) {
   const cipher = crypto.createCipheriv('aes-256-gcm', loadKey(), iv);
   const plain = Buffer.from(JSON.stringify(obj), 'utf8');
   const data = Buffer.concat([cipher.update(plain), cipher.final()]);
+  // kind 仅作外层标识方便区分两类文件；真正类型以加密内容里的 type 为准（防篡改）
+  const kind = obj && obj.type === 'chat' ? 'chat' : 'save';
   return {
     format: MAGIC,
     v: 1,
+    kind,
     iv: iv.toString('base64'),
     tag: cipher.getAuthTag().toString('base64'),
     data: data.toString('base64')
@@ -64,7 +67,10 @@ export function decryptPayload(envelope) {
   decipher.setAuthTag(tag);
   const plain = Buffer.concat([decipher.update(data), decipher.final()]); // 篡改会抛错
   const obj = JSON.parse(plain.toString('utf8'));
-  return sanitize(obj);
+  const out = sanitize(obj);
+  // 类型以加密内容为准（信封 kind 可被用户改动，不可信）；旧文件无 type → 自动识别为存档
+  out.kind = obj && obj.type === 'chat' ? 'chat' : 'save';
+  return out;
 }
 
 /** 结构白名单：只保留合法字段，丢弃任何额外属性 */

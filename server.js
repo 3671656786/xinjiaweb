@@ -512,7 +512,10 @@ app.post('/api/play/export', express.json({ limit: '12mb' }), function (req, res
   const payload = req.body && typeof req.body === 'object' ? req.body : {};
   try {
     const envelope = saveCrypto.encryptPayload(payload);
-    res.setHeader('Content-Disposition', 'attachment; filename="xjyl-save.json"');
+    // 两类文件分开命名：存档 / 聊天记录；旧格式（无 type）按存档处理
+    const isChat = !!(payload && payload.type === 'chat');
+    const fname = isChat ? 'xjyl-chat.json' : 'xjyl-save.json';
+    res.setHeader('Content-Disposition', 'attachment; filename="' + fname + '"');
     res.type('json').send(JSON.stringify(envelope));
   } catch (_) {
     res.status(500).type('json').send(JSON.stringify({ error: '导出失败' }));

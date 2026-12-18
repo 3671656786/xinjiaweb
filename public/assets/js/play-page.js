@@ -30,6 +30,12 @@
   var fileEl = document.getElementById('pp-file');
   var syncBtn = document.getElementById('pp-sync');
   var versionEl = document.getElementById('pp-version');
+  // 统一更新所有版本展示位（顶栏 + 右侧信息栏等）
+  function setPlayVersion(v) {
+    var text = 'v' + v;
+    var els = document.querySelectorAll('[data-play-version], #pp-version');
+    for (var i = 0; i < els.length; i++) els[i].textContent = text;
+  }
   var deviceId = '';
   var busy = false;
   var statusTimer = null;
@@ -76,16 +82,32 @@
     for (var i = 0; i < sessions.length; i++) if (sessions[i].id === activeId) return sessions[i];
     return null;
   }
+  // 安全序列化：兼容旧设备码存档（可能含循环引用/异常字段），避免 JSON.stringify 抛错
+  function safeStringify(obj) {
+    var seen = [];
+    try {
+      return JSON.stringify(obj, function (k, v) {
+        if (v && typeof v === 'object') {
+          if (seen.indexOf(v) !== -1) return undefined; // 断开循环引用
+          seen.push(v);
+        }
+        return v;
+      });
+    } catch (_) {
+      // 极端情况：退化为只保留最小结构，保证不崩
+      return JSON.stringify({ sessions: [] });
+    }
+  }
   // 10 个对话合计不得超过 5MB；超限时裁掉最旧会话的消息，不破坏当前游戏数据
   function persistSessions() {
-    var payload = JSON.stringify(sessions);
+    var payload = safeStringify(sessions);
     if (payload.length * 2 > LIMIT) {
       for (var i = 0; i < sessions.length && payload.length * 2 > LIMIT; i++) {
         var s = sessions[i];
         if (s === current()) continue; // 当前对话优先保留
         if (s.messages && s.messages.length > 10) {
           s.messages = s.messages.slice(-10);
-          payload = JSON.stringify(sessions);
+          payload = safeStringify(sessions);
         }
       }
     }
@@ -117,7 +139,7 @@
   function writeState(state) {
     var s = current();
     if (s) { s.state = state; persistSessions(); return; }
-    try { localStorage.setItem(KEY, JSON.stringify({ savedAt: Date.now(), state: state })); } catch (_) {}
+    try { localStorage.setItem(KEY, safeStringify({ savedAt: Date.now(), state: state })); } catch (_) {}
   }
   function getDeviceId() {
     try {
@@ -157,13 +179,16 @@
     if (!readChatSync()) return;
     var st = readState();
     var store = st[CHAT_STATE_KEY] && typeof st[CHAT_STATE_KEY] === 'object' ? st[CHAT_STATE_KEY] : {};
-    store[deviceId] = sessions;
+    // 只存聊天相关字段，绝不把带 state 的 session 对象塞进去（会造成 state→sessions→state 循环引用）
+    store[deviceId] = sessions.map(function (s) {
+      return { id: s.id, name: s.name, messages: s.messages || [] };
+    });
     st[CHAT_STATE_KEY] = store;
     writeState(st);
     fetch('/api/play/save', {
       method: 'POST', credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ deviceId: deviceId, state: st })
+      body: safeStringify({ deviceId: deviceId, state: st })
     }).catch(function () {});
   }
   function paintSyncBtn(on) {
@@ -375,7 +400,7 @@
       fetch('/api/play/save', {
         method: 'POST', credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ deviceId: deviceId, state: s.state })
+        body: safeStringify({ deviceId: deviceId, state: s.state })
       })
         .then(function (r) { return r.ok ? r.json() : r.json().then(function (e) { throw new Error(e.error || '存档失败'); }); })
         .then(function () { refreshUsage(); })
@@ -455,7 +480,7 @@
   fetch('/api/play/info', { credentials: 'same-origin' })
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (info) {
-      if (versionEl && info && info.version) versionEl.textContent = 'v' + info.version;
+      if (info && info.version) setPlayVersion(info.version);
     })
     .catch(function () {});
 
@@ -477,7 +502,7 @@
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: text, state: state, deviceId: deviceId, autoSync: readAutoSync() })
+      body: safeStringify({ text: text, state: state, deviceId: deviceId, autoSync: readAutoSync() })
     })
       .then(function (resp) {
         if (resp.status === 503) {
@@ -491,7 +516,7 @@
       .then(function (data) {
         if (typing.parentNode) typing.parentNode.removeChild(typing);
         if (data && data.state) writeState(data.state);
-        if (data && data.version && versionEl) versionEl.textContent = 'v' + data.version;
+        if (data && data.version) setPlayVersion(data.version);
         if (data && data.blocked) push('sys', data.reply || '体验受限');
         else push('bot', data && data.reply ? data.reply : '暂时没有返回内容。');
         announce('已收到星甲回复：' + firstLine(data && data.reply ? data.reply : '', 30));
@@ -524,7 +549,7 @@
     fetch('/api/play/export', {
       method: 'POST', credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ v: 1, deviceId: deviceId, sessions: sessions, state: readState() })
+      body: safeStringify({ v: 1, deviceId: deviceId, sessions: sessions, state: readState() })
     })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('fail')); })
       .then(function (envelope) {
@@ -617,7 +642,7 @@
     exportBtn.addEventListener('click', function () {
       fetch('/api/play/export', {
         method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ v: 2, type: 'chat', deviceId: deviceId, sessions: sessions, state: {} })
+        body: safeStringify({ v: 2, type: 'chat', deviceId: deviceId, sessions: sessions, state: {} })
       })
         .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('fail')); })
         .then(function (env) {
@@ -704,7 +729,7 @@
       writeState(st);
       fetch('/api/play/save', {
         method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ deviceId: deviceId, state: st })
+        body: safeStringify({ deviceId: deviceId, state: st })
       }).catch(function () {});
     }
     function renderQuick() {

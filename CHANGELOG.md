@@ -1,3 +1,10 @@
+## v1.1.3
+- 修复聊天云存循环引用崩溃
+
+## v1.1.3
+- **修复聊天崩溃**：聊天云存把含 state 的 session 对象写进 state，形成 state→sessions→state 循环引用，导致 JSON.stringify 抛错。改为只存 id/name/messages；所有 state 序列化改用 safeStringify 兜底（兼容旧设备码存档）。
+- 前端新增 safeStringify 断环，后端 sandbox-engine 也加 sanitizeState 双保险。
+
 ## v1.1.2
 - 首页不云端+控制台扩展+沙箱防崩+菜单修复
 

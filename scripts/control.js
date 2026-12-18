@@ -1,9 +1,12 @@
 // scripts/control.js —— 网站运维控制中心（Windows / Linux 共用）
 // 由 xinjia 系统命令 / onekey.sh / onekey.bat 调用
-// 用法：node scripts/control.js start|stop|restart|status|update|check|logs|help
+// 用法：
+//   node scripts/control.js                 交互式菜单（仿 notes）
+//   node scripts/control.js start|stop|...  直接执行
 'use strict';
 const path = require('path');
 const fs = require('fs');
+const readline = require('readline');
 const { spawn, spawnSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -14,61 +17,132 @@ const PORT = parseInt(process.env.PORT, 10) || (function () {
   } catch (_) { return 16328; }
 })();
 const NAME = 'xinjiaweb';
+const VERSION = (() => { try { return require('../package.json').version; } catch (_) { return '?'; } })();
+
+// 颜色（非 TTY 自动关闭）
+const C = (function () {
+  const on = process.stdout.isTTY && !process.env.NO_COLOR;
+  const c = (code) => (on ? '\x1b[' + code + 'm' : '');
+  return { R: c('0'), G: c('32'), C: c('36'), Y: c('33'), D: c('90'), W: c('1') };
+})();
 
 function run(cmd, args, opts) {
   return spawnSync(cmd, args, Object.assign({ cwd: ROOT, encoding: 'utf8', shell: false, windowsHide: true }, opts || {}));
 }
-function need(cmd) { return run('node', ['-e', '0']).status === 0 && spawnSync(cmd, ['--version'], { shell: false, windowsHide: true }).status === 0; }
+function need(cmd) { return spawnSync(cmd, ['--version'], { shell: false, windowsHide: true }).status === 0; }
 function pm2Installed() { return need('pm2'); }
 function portBusy() {
-  const r = run('node', ['-e', `const n=require('net');const s=n.createServer();s.once('error',()=>process.exit(1));s.once('listening',()=>{s.close();process.exit(0)});s.listen(${PORT},'127.0.0.1')`]);
+  const r = run(process.execPath, ['-e', `const n=require('net');const s=n.createServer();s.once('error',()=>process.exit(1));s.once('listening',()=>{s.close();process.exit(0)});s.listen(${PORT},'127.0.0.1')`]);
   return r.status !== 0;
 }
-function help() {
-  console.log(`星甲娱乐官网 v${require('../package.json').version} (端口 ${PORT})`);
-  console.log('  start   启动服务');
-  console.log('  stop    停止服务');
-  console.log('  restart 重启服务');
-  console.log('  status  查看状态（含实时更新检测）');
-  console.log('  update  拉取最新源码并更新');
-  console.log('  check   检查是否有新版本');
-  console.log('  logs    查看 pm2 日志（若使用 pm2）');
+function line(title) { console.log('  ' + C.D + '── ' + title + ' ' + '─'.repeat(Math.max(2, 40 - title.length)) + C.R); }
+
+function doStart() {
+  if (portBusy()) { console.log('端口 ' + PORT + ' 已被占用，跳过启动'); return; }
+  if (pm2Installed()) console.log(String(run('pm2', ['start', 'ecosystem.config.js']).stdout || ''));
+  else { const c = spawn(process.execPath, ['server-pm2.js'], { cwd: ROOT, detached: true, stdio: 'ignore' }); c.unref(); console.log('已后台启动 PID', c.pid); }
+}
+function doStop() {
+  if (pm2Installed()) console.log(String(run('pm2', ['stop', NAME]).stdout || ''));
+  else if (process.platform === 'win32') { run('taskkill', ['/F', '/IM', 'node.exe']); console.log('已停止'); }
+  else { run('pkill', ['-f', 'server-pm2.js']); console.log('已停止'); }
+}
+function doRestart() {
+  if (pm2Installed()) console.log(String(run('pm2', ['restart', NAME]).stdout || ''));
+  else { doStop(); doStart(); }
+}
+function doDeps() {
+  console.log('检查依赖...');
+  const r = run(process.execPath, ['-e', "for(const m of ['express','express-session']){try{require.resolve(m);console.log(m+': OK')}catch(e){console.log(m+': 缺失')}}"]);
+  console.log(String(r.stdout || r.stderr || '').trim());
+  if (String(r.stdout || '').includes('缺失')) {
+    console.log('正在自动安装依赖...');
+    const i = run('npm', ['install', '--omit=dev']);
+    if (i.status !== 0) run('npm', ['install', '--omit=dev', '--registry=https://registry.npmmirror.com']);
+    console.log('依赖安装完成');
+  }
+}
+function doStatus() {
+  console.log('端口占用: ' + (portBusy() ? '是（服务可能运行中）' : '否（服务未运行）'));
+  if (pm2Installed()) console.log(String(run('pm2', ['status', NAME]).stdout || ''));
+  const r = run(process.execPath, ['scripts/auto-update.js', 'check']);
+  console.log(String(r.stdout || r.stderr || '').trim());
+}
+function doUpdate() {
+  const u = run(process.execPath, ['scripts/auto-update.js', 'pull']);
+  console.log(String(u.stdout || u.stderr || '').trim());
+  console.log('更新完成，可执行 restart 重启');
+}
+function doPluginUpdate() {
+  const u = run(process.execPath, ['scripts/update-plugin.js', 'pull']);
+  console.log(String(u.stdout || u.stderr || '').trim());
+}
+function doCheck() {
+  const c = run(process.execPath, ['scripts/auto-update.js', 'check']);
+  console.log(String(c.stdout || c.stderr || '').trim());
+}
+function doFill() {
+  const c = run(process.execPath, ['scripts/auto-update.js', 'fill']);
+  console.log(String(c.stdout || c.stderr || '').trim());
+}
+function doRollback() {
+  const c = run(process.execPath, ['scripts/auto-update.js', 'rollback']);
+  console.log(String(c.stdout || c.stderr || '').trim());
+}
+function doLogs() {
+  if (pm2Installed()) console.log(String(run('pm2', ['logs', NAME, '--lines', '30']).stdout || '').slice(-4000));
+  else { const f = path.join(ROOT, 'logs', 'start.log'); console.log(fs.existsSync(f) ? fs.readFileSync(f, 'utf8').slice(-4000) : '无日志文件'); }
 }
 
-const cmd = (process.argv[2] || 'help').toLowerCase();
-switch (cmd) {
-  case 'start':
-    if (portBusy()) { console.log(`端口 ${PORT} 已被占用，跳过启动`); break; }
-    if (pm2Installed()) { console.log(String(run('pm2', ['start', 'ecosystem.config.js']).stdout || '')); }
-    else { const c = spawn(process.execPath, ['server-pm2.js'], { cwd: ROOT, detached: true, stdio: 'ignore' }); c.unref(); console.log('已后台启动 PID', c.pid); }
-    break;
-  case 'stop':
-    if (pm2Installed()) console.log(String(run('pm2', ['stop', NAME]).stdout || ''));
-    else { const p = spawnSync('taskkill', ['/F', '/IM', 'node.exe'], { windowsHide: true }); if (p.status !== 0) spawnSync('pkill', ['-f', 'server-pm2.js']); console.log('已停止'); }
-    break;
-  case 'restart':
-    if (pm2Installed()) console.log(String(run('pm2', ['restart', NAME]).stdout || ''));
-    else { console.log('请先 stop 再 start'); }
-    break;
-  case 'status':
-    console.log('端口占用:', portBusy() ? '是（服务可能运行中）' : '否（服务未运行）');
-    if (pm2Installed()) console.log(String(run('pm2', ['status', NAME]).stdout || ''));
-    // 实时更新检测
-    const r = run(process.execPath, ['scripts/auto-update.js', 'check']);
-    console.log(String(r.stdout || r.stderr || '').trim());
-    break;
-  case 'update':
-    const u = run(process.execPath, ['scripts/auto-update.js', 'pull']);
-    console.log(String(u.stdout || u.stderr || '').trim());
-    console.log('更新完成，可执行 xinjia restart 重启');
-    break;
-  case 'check':
-    const c = run(process.execPath, ['scripts/auto-update.js', 'check']);
-    console.log(String(c.stdout || c.stderr || '').trim());
-    break;
-  case 'logs':
-    if (pm2Installed()) console.log(String(run('pm2', ['logs', NAME, '--lines', '30']).stdout || '').slice(-4000));
-    else { const f = path.join(ROOT, 'logs', 'start.log'); console.log(fs.existsSync(f) ? fs.readFileSync(f, 'utf8').slice(-4000) : '无日志文件'); }
-    break;
-  default: help();
+const ACTIONS = { '1': doStart, '2': doStop, '3': doRestart, '4': doStatus, '5': doDeps,
+  '6': doUpdate, '7': doPluginUpdate, '8': doCheck, '9': doFill, '10': doRollback, '11': doLogs };
+const DIRECT = { start: doStart, stop: doStop, restart: doRestart, status: doStatus, deps: doDeps,
+  update: doUpdate, plugin: doPluginUpdate, check: doCheck, fill: doFill, rollback: doRollback, logs: doLogs };
+
+function menu() {
+  console.log('\n' + C.G + '星甲娱乐官网' + C.R + '  v' + VERSION + '  ' + (portBusy() ? C.G + '● 运行中' : C.Y + '○ 未运行') + C.R + '  (端口 ' + PORT + ')');
+  line('服务控制');
+  console.log('  ' + C.Y + '1)' + C.R + ' 启动服务');
+  console.log('  ' + C.Y + '2)' + C.R + ' 停止服务');
+  console.log('  ' + C.Y + '3)' + C.R + ' 重启服务');
+  console.log('  ' + C.Y + '4)' + C.R + ' 查看状态  ' + C.D + '含版本与更新检测' + C.R);
+  line('数据与依赖');
+  console.log('  ' + C.Y + '5)' + C.R + ' 检查 / 安装依赖');
+  line('代码更新');
+  console.log('  ' + C.Y + '6)' + C.R + ' 全量更新    ' + C.D + '从 GitHub 拉取，不动数据' + C.R);
+  console.log('  ' + C.Y + '7)' + C.R + ' 更新体验插件 ' + C.D + '含 rc 版本' + C.R);
+  console.log('  ' + C.Y + '8)' + C.R + ' 检查是否有新版本');
+  console.log('  ' + C.Y + '9)' + C.R + ' 补全缺失文件  ' + C.D + '不覆盖已有' + C.R);
+  console.log('  ' + C.Y + '10)' + C.R + ' 回滚更新');
+  console.log('  ' + C.Y + '11)' + C.R + ' 查看日志' + (pm2Installed() ? '' : C.D + '（未使用 pm2）' + C.R));
+  line('退出');
+  console.log('  ' + C.Y + '0)' + C.R + ' 退出');
+  console.log('');
+  console.log('  端口 ' + PORT + '  |  xinjia help 查看命令用法');
+}
+
+function interactive() {
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  function ask() {
+    menu();
+    rl.question(C.C + '→ 请选择 [0-11]: ' + C.R, function (ans) {
+      const k = String(ans || '').trim();
+      if (k === '0' || k.toLowerCase() === 'q' || k.toLowerCase() === 'exit') { rl.close(); return; }
+      if (k === 'help') { console.log('命令: xinjia start|stop|restart|status|deps|update|plugin|check|fill|rollback|logs'); ask(); return; }
+      const fn = ACTIONS[k];
+      if (fn) { try { fn(); } catch (e) { console.error('失败:', e.message); } }
+      else console.log('无效选择，请输入 0-11');
+      console.log('');
+      ask();
+    });
+  }
+  ask();
+}
+
+const cmd = (process.argv[2] || '').toLowerCase();
+if (!cmd) interactive();
+else if (DIRECT[cmd]) DIRECT[cmd]();
+else {
+  console.log('星甲娱乐官网 v' + VERSION + ' (端口 ' + PORT + ')');
+  console.log('  start|stop|restart|status|deps|update|plugin|check|fill|rollback|logs');
 }

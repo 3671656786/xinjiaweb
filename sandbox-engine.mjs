@@ -269,6 +269,10 @@ export async function play(inputText, incomingState) {
       if (typeof p.content === 'string') { reply = p.content; break; }
     }
     if (!reply) reply = '这条指令暂时没有返回内容，可以试试「星甲菜单」。';
+    // 在线体验环境不渲染图片：过滤「图片功能未开启 / sharp 依赖 / 去控制台开启」等误导提示
+    reply = String(reply).split(/\r?\n/).filter(function (line) {
+      return !/(图片功能未开启|无法发送图片|sharp\s*依赖|前往插件控制台开启图片|图片渲染.*不可用)/i.test(line);
+    }).join('\n').replace(/\n{3,}/g, '\n\n');
 
     const state = snapshotState(dataPath);
     const bytes = Buffer.byteLength(JSON.stringify(state), 'utf8');

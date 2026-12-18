@@ -1,6 +1,6 @@
 // lib/game/translate.mjs —— 由 index.mjs 拆分（3.0.0）；本文件只放该模块自己的实现，跨模块依赖见顶部 import。
-import { S, n, 去星甲 } from "./../core/base.mjs?v=v1797484926765";
-import { 英文别名, 英文码集 } from "././boss.mjs?v=v1797484926765";
+import { S, n, 去星甲 } from "./../core/base.mjs?v=v1797591139340";
+import { 英文别名, 英文码集 } from "././boss.mjs?v=v1797591139340";
 
 export function 像英文码(m) { return 英文码集.indexOf(S(m).split("|")[0]) >= 0; }
 

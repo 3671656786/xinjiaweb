@@ -314,7 +314,23 @@
     return latestPromise;
   }
 
-  // 代理下载：代码包 / 数据包分别用最新资产 URL 拼本站内置代理
+  // 首页访问统计（累计 / 30 / 15 / 7 / 今日）
+  (function initSiteStats() {
+    if (!document.getElementById('site-stats')) return;
+    fetch('/api/stats', { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        var r = j && j.ranges;
+        if (!r) return;
+        var vals = { total: r.total, d30: r.d30, d15: r.d15, d7: r.d7, today: r.today };
+        Object.keys(vals).forEach(function (k) {
+          var el = document.getElementById('ss-' + k);
+          if (el) el.textContent = Number(vals[k] || 0).toLocaleString('zh-CN');
+        });
+      }).catch(function () {});
+  })();
+
+  // 代理下载：代码包 / 数据包分别用 gh-proxy.com 独立下载
   (function initProxyDownload() {
     var pairs = [
       [document.getElementById('download-code'), ['downloadCodeUrl', 'downloadUrl']],
@@ -333,9 +349,10 @@
             (keys[0] === 'downloadDataUrl' ? 'GF-plugin-xjyl-data-v' + v + '.zip' : 'GF-plugin-xjyl-v' + v + '.zip');
         }
         if (!target) return;
-        link.href = '/api/download?url=' + encodeURIComponent(target);
-        link.removeAttribute('target');
-        link.removeAttribute('rel');
+        // 通过 gh-proxy.com 独立下载（不经本站中转，速度与稳定性更好）
+        link.href = 'https://gh-proxy.com/' + target.replace(/^https?:\/\//, '');
+        link.setAttribute('target', '_blank');
+        link.setAttribute('rel', 'noopener noreferrer');
       });
     }).catch(function () {});
   })();

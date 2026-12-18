@@ -2,8 +2,8 @@
 // 词库放在 data 里、玩家可自行编辑；代码每次读取，改完下次改名即时生效。
 // 文件缺失 / 损坏时回退到内置最小集，绝不因资源问题让改名崩掉。
 import fs from "node:fs";
-import { S } from "./../core/base.mjs?v=v1797484926765";
-import { 解析插件相对路径 } from "./../core/qq.mjs?v=v1797484926765";
+import { S } from "./../core/base.mjs?v=v1797591139340";
+import { 解析插件相对路径 } from "./../core/qq.mjs?v=v1797591139340";
 
 const 内置保留名 = ["未设置", "管理员", "系统", "官方", "客服", "机器人", "bot", "admin", "root"];
 

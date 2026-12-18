@@ -1,6 +1,6 @@
 // lib/core/rules.mjs —— 由 index.mjs 拆分（3.0.0）；本文件只放该模块自己的实现，跨模块依赖见顶部 import。
-import { S } from "././base.mjs?v=v1797484926765";
-import { attrs } from "./../game/player.mjs?v=v1797484926765";
+import { S } from "././base.mjs?v=v1797591139340";
+import { attrs } from "./../game/player.mjs?v=v1797591139340";
 
 // 头像 URL（参考 GF-plugin-xinjia）：优先事件自带，其次数值 QQ，最后 QQ 小程序域名
 /* ---------- 2.3.0 装备图标（参考新版 UI：武器🗡 防具👕 裤腿👖 饰品💍 圣物🔱） ---------- */

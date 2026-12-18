@@ -55,11 +55,17 @@
     syncBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
     syncBtn.textContent = '自动上传：' + (on ? '开' : '关');
   }
-  // 金币/星羽/星核在 state 里的路径（与 plugin 的 tc 路径一致）
+  // 数值在 state 里的路径（严格对应插件 core/util.mjs 的「数据路径表」）
   var FIELDS = {
-    gold: ['tc/游戏数据/金币.json', 'tc/游戏数据/存款-星羽.json'],
-    feather: ['tc/游戏数据/星羽.json'],
-    core: ['tc/游戏数据/星核.json']
+    gold: ['tc/游戏数据/星舰数据/金币.json'],
+    feather: ['tc/游戏数据/星舰数据/星羽.json'],
+    core: ['tc/游戏数据/星舰数据/星核.json'],
+    atk: ['tc/游戏数据/星舰数据/攻击力.json'],
+    def: ['tc/游戏数据/星舰数据/防御力.json'],
+    crit: ['tc/游戏数据/星舰数据/暴击率.json'],
+    critDmg: ['tc/游戏数据/星舰数据/暴击伤害.json'],
+    hp: ['tc/游戏数据/星舰数据/血量.json'],
+    trueDmg: ['tc/游戏数据/星舰数据/真伤概率.json']
   };
   function readNumber(state, key) {
     var paths = FIELDS[key];
@@ -72,21 +78,25 @@
     return 0;
   }
   function fillForm(state) {
-    document.getElementById('cc-gold').value = readNumber(state, 'gold');
-    document.getElementById('cc-feather').value = readNumber(state, 'feather');
-    document.getElementById('cc-core').value = readNumber(state, 'core');
+    Object.keys(FIELDS).forEach(function (k) {
+      var el = document.getElementById('cc-' + k);
+      if (el) el.value = readNumber(state, k);
+    });
   }
   function applyForm(state) {
     // 与在线体验使用同一玩家 key（体验者 openid），否则体验页读不到控制台写入的数值
     var u = playerKey;
-    function setVal(path, value) {
+    Object.keys(FIELDS).forEach(function (k) {
+      var el = document.getElementById('cc-' + k);
+      if (!el) return;
+      var path = FIELDS[k][0];
       var o = state[path] && typeof state[path] === 'object' ? state[path] : {};
-      o[u] = value;
+      o[u] = Math.max(0, Number(el.value) || 0);
       state[path] = o;
-    }
-    setVal(FIELDS.gold[0], Math.max(0, Number(document.getElementById('cc-gold').value) || 0));
-    setVal(FIELDS.feather[0], Math.max(0, Number(document.getElementById('cc-feather').value) || 0));
-    setVal(FIELDS.core[0], Math.max(0, Number(document.getElementById('cc-core').value) || 0));
+    });
+    // 标记已开号，避免体验页首次发指令触发「自动开号」用默认值覆盖控制台写入的数值
+    state['tc/游戏数据/是否开号.json'] = Object.assign(
+      {}, state['tc/游戏数据/是否开号.json'], { [u]: '已' });
     return state;
   }
   function loadCloud() {

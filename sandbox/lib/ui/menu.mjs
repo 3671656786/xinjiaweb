@@ -1,19 +1,19 @@
 // lib/ui/menu.mjs —— 3.0.0：主菜单 / 公告 / 指南 / 完整菜单；公告正文已拆到 lib/content/changelog/
-import { isOwner } from "./../admin/admin.mjs?v=v1797484926765";
-import { isGm } from "./../core/util.mjs?v=v1797484926765";
-import { S, dset, kfmt, n } from "./../core/base.mjs?v=v1797484926765";
-import { actBtn, btn, reply, row, 蓝字, 蓝字原文, 蓝链, 解析插件相对路径 } from "./../core/qq.mjs?v=v1797484926765";
-import { P } from "./../core/util.mjs?v=v1797484926765";
-import { 写自动, 自动索引, 读自动 } from "./../game/combat.mjs?v=v1797484926765";
-import { 灰块, 灰混 } from "./../game/cook.mjs?v=v1797484926765";
-import { attrs, pwrOf, 倍率说明, 全服倍率, 称号倍, 称号名, 称号徽标, 系统称号列表, 系统称号表 } from "./../game/player.mjs?v=v1797484926765";
-import { 星灵状态 } from "./../game/star.mjs?v=v1797484926765";
+import { isOwner } from "./../admin/admin.mjs?v=v1797591139340";
+import { isGm } from "./../core/util.mjs?v=v1797591139340";
+import { S, dset, kfmt, n } from "./../core/base.mjs?v=v1797591139340";
+import { actBtn, btn, reply, row, 蓝字, 蓝字原文, 蓝链, 解析插件相对路径 } from "./../core/qq.mjs?v=v1797591139340";
+import { P } from "./../core/util.mjs?v=v1797591139340";
+import { 写自动, 自动索引, 读自动 } from "./../game/combat.mjs?v=v1797591139340";
+import { 灰块, 灰混 } from "./../game/cook.mjs?v=v1797591139340";
+import { attrs, pwrOf, 倍率说明, 全服倍率, 称号倍, 称号名, 称号徽标, 系统称号列表, 系统称号表 } from "./../game/player.mjs?v=v1797591139340";
+import { 星灵状态 } from "./../game/star.mjs?v=v1797591139340";
 import fs from "node:fs";
-import { 更新日志 } from "./../content/changelog/index.mjs?v=v1797484926765";
+import { 更新日志 } from "./../content/changelog/index.mjs?v=v1797591139340";
 // 3.1.22：偏好总览 —— 汇总农田 / 药园 / 宠物三类偏好
-import { 读农田偏好 } from "./../game/farm.mjs?v=v1797484926765";
-import { 读药园 } from "./../game/herb.mjs?v=v1797484926765";
-import { 读宠物 } from "./../game/pet.mjs?v=v1797484926765";
+import { 读农田偏好 } from "./../game/farm.mjs?v=v1797591139340";
+import { 读药园 } from "./../game/herb.mjs?v=v1797591139340";
+import { 读宠物 } from "./../game/pet.mjs?v=v1797591139340";
 
 
 

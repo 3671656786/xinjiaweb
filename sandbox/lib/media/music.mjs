@@ -1,9 +1,9 @@
 // lib/media/music.mjs —— 由 index.mjs 拆分（3.0.0）；本文件只放该模块自己的实现，跨模块依赖见顶部 import。
-import { 安全发音频 } from "./../admin/edit.mjs?v=v1797484926765";
-import { S, dget, ds, dset, escMd, mdImg } from "./../core/base.mjs?v=v1797484926765";
-import { btn, cmdInput, reply, row, sendVideo, 发音乐卡片, 发音乐语音 } from "./../core/qq.mjs?v=v1797484926765";
-import { P } from "./../core/util.mjs?v=v1797484926765";
-import { SRC } from "./../game/pvp.mjs?v=v1797484926765";
+import { 安全发音频 } from "./../admin/edit.mjs?v=v1797591139340";
+import { S, dget, ds, dset, escMd, mdImg } from "./../core/base.mjs?v=v1797591139340";
+import { btn, cmdInput, reply, row, sendVideo, 发音乐卡片, 发音乐语音 } from "./../core/qq.mjs?v=v1797591139340";
+import { P } from "./../core/util.mjs?v=v1797591139340";
+import { SRC } from "./../game/pvp.mjs?v=v1797591139340";
 
 export function 构建音乐信息Md(d, src) { return detailMd(d, src); }
 

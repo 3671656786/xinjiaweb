@@ -34,15 +34,15 @@
  *     日志: [ { 毫秒, 时间, 文本 } ] }   ← 面板「最近动态」，只留最近 后台日志上限(8) 条
  * 数值表与公式在 lib/content/pet-data.mjs，测试 .workbuddy/test/dbg-pet.mjs 逐条断言。
  * ============================================================ */
-import { S, dget, dset, dall, n, dn, kfmt, fmt, rnd } from "./../core/base.mjs?v=v1797484926765";
-import { actBtn, btn, reply, row, 蓝字, 蓝链 } from "./../core/qq.mjs?v=v1797484926765";
-import { P } from "./../core/util.mjs?v=v1797484926765";
-import { addCoin, attrs, hasItem, takeItem, giveItem } from "./../game/player.mjs?v=v1797484926765";
-import { 加世界资金 } from "./../game/credit.mjs?v=v1797484926765";
-import { 静默收菜, 静默种菜, 静默浇水 as 农场静默浇水, 读农场, 成熟数, 倒计时, 作物表, 作物找, 菜谱表, 空地数, 读农田偏好, 种子价 } from "./../game/farm.mjs?v=v1797484926765";
-import { 读药园, 写药园, 读种子仓, 写种子仓, 收田, 静默浇水 as 药园静默浇水 } from "./../game/herb.mjs?v=v1797484926765";
-import { 灵种表, 灵种找, 田产量, 灵种星羽价, 药方表, 药方找 } from "./../content/herb-data.mjs?v=v1797484926765";
-import { 灰块 } from "./../game/cook.mjs?v=v1797484926765";
+import { S, dget, dset, dall, n, dn, kfmt, fmt, rnd } from "./../core/base.mjs?v=v1797591139340";
+import { actBtn, btn, reply, row, 蓝字, 蓝链 } from "./../core/qq.mjs?v=v1797591139340";
+import { P } from "./../core/util.mjs?v=v1797591139340";
+import { addCoin, attrs, hasItem, takeItem, giveItem } from "./../game/player.mjs?v=v1797591139340";
+import { 加世界资金 } from "./../game/credit.mjs?v=v1797591139340";
+import { 静默收菜, 静默种菜, 静默浇水 as 农场静默浇水, 读农场, 成熟数, 倒计时, 作物表, 作物找, 菜谱表, 空地数, 读农田偏好, 种子价 } from "./../game/farm.mjs?v=v1797591139340";
+import { 读药园, 写药园, 读种子仓, 写种子仓, 收田, 静默浇水 as 药园静默浇水 } from "./../game/herb.mjs?v=v1797591139340";
+import { 灵种表, 灵种找, 田产量, 灵种星羽价, 药方表, 药方找 } from "./../content/herb-data.mjs?v=v1797591139340";
+import { 灰块 } from "./../game/cook.mjs?v=v1797591139340";
 import {
   版本宠物数据, 等级上限, 体力上限算, 休息恢复每分, 喂食星羽恢复, 喂食作物恢复,
   补算最多轮, 每轮经验, 升级需经验, 宠物表, 宠物找, 稀有度序,
@@ -50,7 +50,7 @@ import {
   小屋等级要求, 小屋造价, 自动喂食阈值, 自动喂食间隔秒, 食物单次最多, 食物表, 食物找, 加成后间隔,
   摸鱼概率, 摸鱼文案概率, 摸鱼回体最小, 摸鱼回体最大,
   后台滴答毫秒, 后台刷新毫秒, 每拍最多玩家, 后台日志上限
-} from "./../content/pet-data.mjs?v=v1797484926765";
+} from "./../content/pet-data.mjs?v=v1797591139340";
 
 
 /* ============================================================

@@ -1,12 +1,12 @@
 // lib/game/team.mjs —— 由 index.mjs 拆分（3.0.0）；本文件只放该模块自己的实现，跨模块依赖见顶部 import。
-import { S, dget, dn, dset, rnd } from "./../core/base.mjs?v=v1797484926765";
-import { actBtn, btn, reply, row, 蓝字, 蓝链 } from "./../core/qq.mjs?v=v1797484926765";
-import { P } from "./../core/util.mjs?v=v1797484926765";
-import { 队伍上限 } from "././equip.mjs?v=v1797484926765";
-import { attrs, gid, pwrOf } from "././player.mjs?v=v1797484926765";
-import { DG, dgFind } from "././progress.mjs?v=v1797484926765";
-import { 修甲中, 修甲拦截 } from "././rebirth.mjs?v=v1797484926765";
-import { 灰混 } from "././cook.mjs?v=v1797484926765";
+import { S, dget, dn, dset, rnd } from "./../core/base.mjs?v=v1797591139340";
+import { actBtn, btn, reply, row, 蓝字, 蓝链 } from "./../core/qq.mjs?v=v1797591139340";
+import { P } from "./../core/util.mjs?v=v1797591139340";
+import { 队伍上限 } from "././equip.mjs?v=v1797591139340";
+import { attrs, gid, pwrOf } from "././player.mjs?v=v1797591139340";
+import { DG, dgFind } from "././progress.mjs?v=v1797591139340";
+import { 修甲中, 修甲拦截 } from "././rebirth.mjs?v=v1797591139340";
+import { 灰混 } from "././cook.mjs?v=v1797591139340";
    // 2.2.3：BOSS 最多 10 人组队（普通副本同样允许，人多清得快）
 export function 队伍表(ctx) { const v = dget(ctx, P.队伍, "队伍", {}); return v && typeof v === "object" ? v : {}; }
 

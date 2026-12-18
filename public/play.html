@@ -92,9 +92,13 @@
           <button type="button" class="pp-btn" id="pp-download">下载存档</button>
           <button type="button" class="pp-btn" id="pp-upload">上传存档</button>
           <button type="button" class="pp-btn" id="pp-sync" aria-pressed="false">开启同步</button>
+          <button type="button" class="pp-btn" id="pp-chat-sync" aria-pressed="false">聊天云存：关</button>
+          <button type="button" class="pp-btn" id="pp-chat-export">导出聊天记录</button>
+          <button type="button" class="pp-btn" id="pp-chat-import">导入聊天记录</button>
           <button type="button" class="pp-btn" id="pp-delete">删除服务器数据</button>
         </div>
         <input type="file" id="pp-file" accept="application/json,.json" class="sr-only">
+        <input type="file" id="pp-chat-file" accept="application/json,.json" class="sr-only">
         <p class="pp-status" id="pp-save-status" role="status" aria-live="polite" aria-atomic="true"></p>
       </aside>
     </div>
@@ -106,6 +110,7 @@
         <li>服务器存档按<b>设备码</b>保存，同一码可在另一台设备继续；<b>72 小时内无任何互动即自动删除</b>——聊天、上传、下载、清除文件都算互动。</li>
         <li>每设备上限 <b>5MB</b>，超出后可删除部分或全部数据再继续。</li>
         <li><b>自动上传默认开启</b>；上传自定义文件后会自动关闭，需手动点「开启同步」重开。</li>
+        <li><b>聊天记录云端保存默认关闭</b>；开启后聊天记录随存档上传，会占用额外空间，可单独导入/导出加密聊天记录。</li>
       </ul>
     </aside>
   </main>

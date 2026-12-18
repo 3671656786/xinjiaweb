@@ -1,7 +1,7 @@
 // scripts/update-plugin.js —— 在线更新体验插件副本（sandbox），支持 rc/prerelease
 // 用法：node scripts/update-plugin.js [check|pull]
 // check: 打印最新 Release（含 rc）与当前沙箱版本
-// pull : 下载最新代码包 zip → 覆盖 sandbox 代码（保留 data/）→ 输出新版本
+// pull : 下载最新代码包 zip → 仅覆盖 sandbox 代码文件（不含图片资源）→ 输出新版本
 'use strict';
 const path = require('path');
 const fs = require('fs');
@@ -107,7 +107,7 @@ async function main() {
   unzip(zipPath, outDir);
   const root = findPluginRoot(outDir);
   if (!root) throw new Error('解压后未找到 package.json');
-  // 覆盖代码，保留 sandbox/data（用户存档）
+  // 仅拉取代码包：覆盖代码文件，不拉取/覆盖图片资源（data/ 图片由插件出厂资源提供，存档也不含图片）
   for (const item of ['index.mjs', 'package.json', 'plugin.json', 'LICENSE', 'lib', 'webui']) {
     const from = path.join(root, item);
     const to = path.join(SANDBOX, item);
@@ -115,6 +115,33 @@ async function main() {
     if (fs.statSync(from).isDirectory()) fs.cpSync(from, to, { recursive: true, force: true });
     else { fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(from, to); }
   }
-  console.log('已更新沙箱到', version, '（用户存档 data/ 已保留）');
+  // 补齐 changelog：rc 发布包常只含当前公告，但 index.mjs import 了全部历史公告 → 缺文件会崩
+  const changelogDir = path.join(SANDBOX, 'lib', 'content', 'changelog');
+  const indexFile = path.join(changelogDir, 'index.mjs');
+  if (fs.existsSync(indexFile)) {
+    const src = fs.readFileSync(indexFile, 'utf8');
+    const refs = [...src.matchAll(/from\s+["']\.\/([\w.-]+\.mjs)/g)].map((m) => m[1]);
+    let missing = refs.filter((f) => !fs.existsSync(path.join(changelogDir, f)));
+    if (missing.length) {
+      // 先从本地插件源码补齐（开发机）；否则从 GitHub raw 下载
+      const localDir = path.resolve(ROOT, '..', '..', 'plugins', 'GF-plugin-xjyl', 'lib', 'content', 'changelog');
+      const still = [];
+      for (const f of missing) {
+        const local = path.join(localDir, f);
+        if (fs.existsSync(local)) { fs.copyFileSync(local, path.join(changelogDir, f)); continue; }
+        still.push(f);
+      }
+      for (const f of still) {
+        try {
+          const raw = 'https://raw.githubusercontent.com/3671656786/GF-plugin-xjyl/main/lib/content/changelog/' + f;
+          const tmp = path.join(TMP, 'changelog-' + f);
+          await download(raw, tmp);
+          fs.copyFileSync(tmp, path.join(changelogDir, f));
+        } catch (_) { console.log('补齐公告失败（可忽略）:', f); }
+      }
+      console.log('已补齐 changelog 文件:', missing.length - still.length, '本地 +', still.length, '远程');
+    }
+  }
+  console.log('已更新沙箱到', version, '（仅代码包，不含图片资源；玩家存档在浏览器，不受影响）');
 }
 main().catch(function (e) { console.error('失败:', e.message); process.exit(1); });

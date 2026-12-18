@@ -11,6 +11,8 @@
   var KEY = 'xjyl_play_state_v1';
   var DEV_KEY = 'xjyl_device_id_v1';
   var SYNC_KEY = 'xjyl_auto_sync_v1';
+  var CHAT_SYNC_KEY = 'xjyl_chat_sync_v1'; // 聊天记录云端保存独立开关（默认关，占额外空间）
+  var CHAT_STATE_KEY = 'xjyl/聊天记录.json';
   var SESS_KEY = 'xjyl_pp_sessions_v1';
   var ACTIVE_KEY = 'xjyl_pp_active_v1';
   var MAX_TABS = 10;
@@ -139,6 +141,31 @@
   function writeAutoSync(on) {
     try { localStorage.setItem(SYNC_KEY, JSON.stringify(!!on)); } catch (_) {}
   }
+  function readChatSync() {
+    try {
+      var raw = localStorage.getItem(CHAT_SYNC_KEY);
+      if (raw === null) return false; // 默认关
+      var v = JSON.parse(raw);
+      return v === true;
+    } catch (_) { return false; }
+  }
+  function writeChatSync(on) {
+    try { localStorage.setItem(CHAT_SYNC_KEY, JSON.stringify(!!on)); } catch (_) {}
+  }
+  // 把当前对话记录写入云端存档（独立开关开启时才写；占用额外空间）
+  function syncChatToCloud() {
+    if (!readChatSync()) return;
+    var st = readState();
+    var store = st[CHAT_STATE_KEY] && typeof st[CHAT_STATE_KEY] === 'object' ? st[CHAT_STATE_KEY] : {};
+    store[deviceId] = sessions;
+    st[CHAT_STATE_KEY] = store;
+    writeState(st);
+    fetch('/api/play/save', {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ deviceId: deviceId, state: st })
+    }).catch(function () {});
+  }
   function paintSyncBtn(on) {
     if (!syncBtn) return;
     syncBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -231,6 +258,7 @@
       s.messages.push({ role: role, text: text });
       if (s.messages.length > 400) s.messages = s.messages.slice(-400); // 控制体积
       persistSessions();
+      syncChatToCloud();
     }
     var nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight <= 32;
     var li = document.createElement('li');
@@ -409,6 +437,13 @@
     .then(function (data) {
       if (data && data.ok && data.state) {
         writeState(data.state);
+        // 聊天记录云端恢复（需开关开启）
+        var chatStore = data.state[CHAT_STATE_KEY];
+        if (readChatSync() && chatStore && Array.isArray(chatStore[deviceId]) && chatStore[deviceId].length) {
+          sessions = chatStore[deviceId].slice(0, MAX_TABS);
+          if (!current()) activeId = sessions[0].id;
+          persistSessions(); renderTabs(); renderMessages();
+        }
         if (localStorage.getItem(SYNC_KEY) === null && data.manualUpload) writeAutoSync(!!data.autoSync);
         paintSyncBtn(readAutoSync());
         if (!readAutoSync()) saveAnnounce('已从服务器恢复存档；自动上传已关闭');
@@ -559,6 +594,70 @@
       }).catch(function () {});
     });
   }
+
+  /* ---------- 聊天记录：云端开关 + 加密导入导出 ---------- */
+  (function initChatCloud() {
+    var syncBtn = document.getElementById('pp-chat-sync');
+    var exportBtn = document.getElementById('pp-chat-export');
+    var importBtn = document.getElementById('pp-chat-import');
+    var chatFile = document.getElementById('pp-chat-file');
+    if (!syncBtn) return;
+    function paint() {
+      var on = readChatSync();
+      syncBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      syncBtn.textContent = '聊天云存：' + (on ? '开' : '关');
+    }
+    paint();
+    syncBtn.addEventListener('click', function () {
+      var on = !readChatSync();
+      writeChatSync(on); paint();
+      if (on) syncChatToCloud();
+      saveAnnounce('聊天记录云端保存已' + (on ? '开启（占用额外空间）' : '关闭'));
+    });
+    exportBtn.addEventListener('click', function () {
+      fetch('/api/play/export', {
+        method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ v: 2, type: 'chat', deviceId: deviceId, sessions: sessions, state: {} })
+      })
+        .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('fail')); })
+        .then(function (env) {
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob([JSON.stringify(env)], { type: 'application/json' }));
+          a.download = 'xjyl-chat-' + deviceId + '.json';
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          saveAnnounce('加密聊天记录已导出（' + sessions.length + ' 个对话）');
+        })
+        .catch(function () { saveAnnounce('导出聊天记录失败'); });
+    });
+    importBtn.addEventListener('click', function () { chatFile.click(); });
+    chatFile.addEventListener('change', function () {
+      var f = chatFile.files && chatFile.files[0];
+      if (!f) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        var env;
+        try { env = JSON.parse(String(reader.result || '')); }
+        catch (_) { saveAnnounce('导入失败：不是有效 JSON'); chatFile.value = ''; return; }
+        fetch('/api/play/import', {
+          method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(env)
+        })
+          .then(function (r) { return r.ok ? r.json() : r.json().then(function (e) { throw new Error(e.error || '导入失败'); }); })
+          .then(function (data) {
+            if (data.sessions && data.sessions.length) {
+              sessions = data.sessions.slice(0, MAX_TABS);
+              activeId = sessions[0].id;
+              persistSessions(); persistActive(); renderTabs(); renderMessages();
+              syncChatToCloud();
+            }
+            saveAnnounce('加密聊天记录已导入（' + sessions.length + ' 个对话）');
+          })
+          .catch(function (e) { saveAnnounce('导入失败：' + (e.message || '校验未通过')); })
+          .then(function () { chatFile.value = ''; });
+      };
+      reader.readAsText(f);
+    });
+  })();
 
   document.getElementById('pp-delete').addEventListener('click', function () {
     var scope = window.prompt('输入要删除的范围：all（全部）/ coins（金币）/ bag（背包）/ stocks（股票）/ chat（聊天记录）', 'all');

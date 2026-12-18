@@ -1,17 +1,17 @@
 // lib/game/pvp.mjs —— 由 index.mjs 拆分（3.0.0）；本文件只放该模块自己的实现，跨模块依赖见顶部 import。
-import { ownerList } from "./../admin/admin.mjs?v=v1797484926765";
-import { 是最高权限 } from "./../admin/edit.mjs?v=v1797484926765";
-import { S, dget, dn, ds, dset, escMd, fmt, kfmt, pushLog } from "./../core/base.mjs?v=v1797484926765";
-import { actBtn, btn, reply, row } from "./../core/qq.mjs?v=v1797484926765";
-import { P } from "./../core/util.mjs?v=v1797484926765";
-import { players } from "././alliance.mjs?v=v1797484926765";
-import { 伤害结算, 大数, 战斗记录, 攻击力, 条带 } from "././combat.mjs?v=v1797484926765";
-import { 技能点上限, 职业表, 灰混 } from "././cook.mjs?v=v1797484926765";
-import { 读职业 } from "././player.mjs?v=v1797484926765";
-import { 我血量上限, 设血量 } from "././dungeon.mjs?v=v1797484926765";
-import { addCoin, addCore, attrs, byGid, gid, hasAcc, hasItem, pwrOf, recPwr, takeItem, 加经验, 战斗蓝量写回 } from "././player.mjs?v=v1797484926765";
-import { 剩操作冷却, 设操作冷却 } from "././progress.mjs?v=v1797484926765";
-import { 修甲拦截, 药品回血, 药品集, 蓝药集, 自动喝蓝药, 没蓝提醒 } from "././rebirth.mjs?v=v1797484926765";
+import { ownerList } from "./../admin/admin.mjs?v=v1797591139340";
+import { 是最高权限 } from "./../admin/edit.mjs?v=v1797591139340";
+import { S, dget, dn, ds, dset, escMd, fmt, kfmt, pushLog } from "./../core/base.mjs?v=v1797591139340";
+import { actBtn, btn, reply, row } from "./../core/qq.mjs?v=v1797591139340";
+import { P } from "./../core/util.mjs?v=v1797591139340";
+import { players } from "././alliance.mjs?v=v1797591139340";
+import { 伤害结算, 大数, 战斗记录, 攻击力, 条带 } from "././combat.mjs?v=v1797591139340";
+import { 技能点上限, 职业表, 灰混 } from "././cook.mjs?v=v1797591139340";
+import { 读职业 } from "././player.mjs?v=v1797591139340";
+import { 我血量上限, 设血量 } from "././dungeon.mjs?v=v1797591139340";
+import { addCoin, addCore, attrs, byGid, gid, hasAcc, hasItem, pwrOf, recPwr, takeItem, 加经验, 战斗蓝量写回 } from "././player.mjs?v=v1797591139340";
+import { 剩操作冷却, 设操作冷却 } from "././progress.mjs?v=v1797591139340";
+import { 修甲拦截, 药品回血, 药品集, 蓝药集, 自动喝蓝药, 没蓝提醒 } from "././rebirth.mjs?v=v1797591139340";
 
 
 /* ============================================================

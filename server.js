@@ -296,6 +296,8 @@ app.get('/api/admin/me', function (req, res) {
 });
 
 // 6.0g 管理面板 API（统计 / 大小 / 更新 / 插件版本）
+// 关键：管理 POST 接口依赖 req.body，必须在挂载路由前解析 JSON
+app.use('/api/admin', express.json({ limit: '2mb' }));
 const adminRoutes = require('./routes/admin');
 app.use(adminRoutes);
 

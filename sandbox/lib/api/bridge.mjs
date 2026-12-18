@@ -6,20 +6,20 @@
 //   3) 只暴露稳定、无副作用或副作用明确的方法；不要直接依赖本模块去发消息。
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { S, 版本, ds, dget, dn, dall, dset } from "./../core/base.mjs?v=v1797484926765";
-import { P } from "./../core/util.mjs?v=v1797484926765";
-import { players } from "./../game/alliance.mjs?v=v1797484926765";
-import { attrs, pwrOf, gid, 道具路径候选 } from "./../game/player.mjs?v=v1797484926765";
-import { 读世界资金 } from "./../game/credit.mjs?v=v1797484926765";
-import { 取源, 默认源键 } from "./../game/update.mjs?v=v1797484926765";
-import { 背包列表, 装备槽 } from "./../game/equip.mjs?v=v1797484926765";
-import { 读职业 } from "./../game/player.mjs?v=v1797484926765";
-import { 取信用分, 取奖励分, 读贷款 } from "./../game/credit.mjs?v=v1797484926765";
-import { 读农场, 读农场成长 } from "./../game/farm.mjs?v=v1797484926765";
-import { 读宠物 } from "./../game/pet.mjs?v=v1797484926765";
-import { tProg } from "./../game/progress.mjs?v=v1797484926765";
-import { 读股票持仓 } from "./../game/econ.mjs?v=v1797484926765";
-import { parseLink, detectPlatform, 平台名 } from "./../media/parse.mjs?v=v1797484926765";
+import { S, 版本, ds, dget, dn, dall, dset } from "./../core/base.mjs?v=v1797591139340";
+import { P } from "./../core/util.mjs?v=v1797591139340";
+import { players } from "./../game/alliance.mjs?v=v1797591139340";
+import { attrs, pwrOf, gid, 道具路径候选 } from "./../game/player.mjs?v=v1797591139340";
+import { 读世界资金 } from "./../game/credit.mjs?v=v1797591139340";
+import { 取源, 默认源键 } from "./../game/update.mjs?v=v1797591139340";
+import { 背包列表, 装备槽 } from "./../game/equip.mjs?v=v1797591139340";
+import { 读职业 } from "./../game/player.mjs?v=v1797591139340";
+import { 取信用分, 取奖励分, 读贷款 } from "./../game/credit.mjs?v=v1797591139340";
+import { 读农场, 读农场成长 } from "./../game/farm.mjs?v=v1797591139340";
+import { 读宠物 } from "./../game/pet.mjs?v=v1797591139340";
+import { tProg } from "./../game/progress.mjs?v=v1797591139340";
+import { 读股票持仓 } from "./../game/econ.mjs?v=v1797591139340";
+import { parseLink, detectPlatform, 平台名 } from "./../media/parse.mjs?v=v1797591139340";
 
 /** 接口契约版本：调用方应检查此版本，主版本不同需重新适配 */
 export const 跨插件接口版本 = "2.0.0";

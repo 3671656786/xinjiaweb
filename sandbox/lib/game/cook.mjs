@@ -1,13 +1,13 @@
 // lib/game/cook.mjs —— 由 index.mjs 拆分（3.0.0）；本文件只放该模块自己的实现，跨模块依赖见顶部 import。
-import { S, dget, dn, dset, kfmt, n, pushLog, ymd } from "./../core/base.mjs?v=v1797484926765";
-import { actBtn, btn, reply, row, 蓝字, 蓝链 } from "./../core/qq.mjs?v=v1797484926765";
-import { P } from "./../core/util.mjs?v=v1797484926765";
-import { 战斗行动, 战斗记录 } from "././combat.mjs?v=v1797484926765";
-import { fmtNum, 升级总点, 单次升级费用, 目标件强化, 等级显示, 背包列表, 装备加成, 装备满级 } from "././equip.mjs?v=v1797484926765";
-import { 作物表, 日常经验, 菜谱, 菜谱表 } from "././farm.mjs?v=v1797484926765";
-import { addCoin, attrs, gid, giveItem, hasItem, recPwr, takeItem, 加经验, 读职业, 设职业 } from "././player.mjs?v=v1797484926765";
-import { tInc, tProg } from "././progress.mjs?v=v1797484926765";
-import { 溢出文案, 溢出转经验, 装备定义 } from "././rebirth.mjs?v=v1797484926765";
+import { S, dget, dn, dset, kfmt, n, pushLog, ymd } from "./../core/base.mjs?v=v1797591139340";
+import { actBtn, btn, reply, row, 蓝字, 蓝链 } from "./../core/qq.mjs?v=v1797591139340";
+import { P } from "./../core/util.mjs?v=v1797591139340";
+import { 战斗行动, 战斗记录 } from "././combat.mjs?v=v1797591139340";
+import { fmtNum, 升级总点, 单次升级费用, 目标件强化, 等级显示, 背包列表, 装备加成, 装备满级 } from "././equip.mjs?v=v1797591139340";
+import { 作物表, 日常经验, 菜谱, 菜谱表 } from "././farm.mjs?v=v1797591139340";
+import { addCoin, attrs, gid, giveItem, hasItem, recPwr, takeItem, 加经验, 读职业, 设职业 } from "././player.mjs?v=v1797591139340";
+import { tInc, tProg } from "././progress.mjs?v=v1797591139340";
+import { 溢出文案, 溢出转经验, 装备定义 } from "././rebirth.mjs?v=v1797591139340";
 
 
 /* ============================================================

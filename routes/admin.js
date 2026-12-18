@@ -17,26 +17,56 @@ const STATS_FILE = path.join(ROOT, '.cache', 'admin-stats.json');
 const RELEASE_API = 'https://api.github.com/repos/3671656786/GF-plugin-xjyl/releases?per_page=10';
 const UPDATE_PLUGIN_SCRIPT = path.join(ROOT, 'scripts', 'update-plugin.js');
 
-/* ---------------- 统计（内存 + 落盘，永不进代码更新白名单） ---------------- */
+/* ---------------- 统计（仿 notes：页面请求 + 30分钟同路径去重，防爆量） ---------------- */
 const stats = (() => {
-  try { return JSON.parse(fs.readFileSync(STATS_FILE, 'utf8')); }
-  catch (_) { return { visits: 0, ips: {}, paths: {}, firstAt: Date.now(), days: {} }; }
+  try {
+    const o = JSON.parse(fs.readFileSync(STATS_FILE, 'utf8'));
+    if (o && Array.isArray(o.log)) return o;
+  } catch (_) {}
+  return { log: [], ips: {}, paths: {}, firstAt: Date.now() }; // log: [{t, ip, path}]
 })();
-function todayKey() { return new Date().toISOString().slice(0, 10); }
+const VISIT_DEDUP_MS = 30 * 60 * 1000;
+const visitDedup = new Map(); // ip -> Map<path, ts>
+function shouldSkip(path) {
+  if (!path) return true;
+  if (path.startsWith('/api/admin/')) return true; // 管理接口不计
+  if (/\.(css|js|png|jpg|jpeg|gif|svg|ico|webp|woff2?|ttf|map)(\?.*)?$/i.test(path)) return true;
+  if (/^\/api\/(latest|play|download|console|stats)/.test(path)) return true;
+  return false;
+}
 function persistStats() {
   try { fs.mkdirSync(path.dirname(STATS_FILE), { recursive: true }); fs.writeFileSync(STATS_FILE, JSON.stringify(stats)); }
   catch (_) {}
 }
 function trackVisit(req) {
-  const ip = getClientIp(req);
   const p = String(req.path || '/').slice(0, 120);
-  const day = todayKey();
-  stats.visits = (stats.visits || 0) + 1;
+  if (shouldSkip(p)) return;
+  const ip = getClientIp(req);
+  let pm = visitDedup.get(ip);
+  if (!pm) { pm = new Map(); visitDedup.set(ip, pm); }
+  const now = Date.now();
+  if (now - (pm.get(p) || 0) < VISIT_DEDUP_MS) return; // 30分钟内同 IP 同路径只算一次
+  pm.set(p, now);
+  stats.log.push({ t: now, ip, path: p });
+  if (stats.log.length > 20000) stats.log = stats.log.slice(-15000);
   stats.ips[ip] = (stats.ips[ip] || 0) + 1;
   stats.paths[p] = (stats.paths[p] || 0) + 1;
-  stats.days[day] = (stats.days[day] || 0) + 1;
   if (Object.keys(stats.ips).length > 500) stats.ips = Object.fromEntries(Object.entries(stats.ips).slice(-200));
   persistStats();
+}
+// 累计/今日/7/15/30 天（今日按本地 00:00 边界）
+function visitRanges() {
+  const now = Date.now();
+  const d = new Date();
+  const todayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const ranges = { total: stats.log.length, today: 0, d7: 0, d15: 0, d30: 0 };
+  for (const e of stats.log) {
+    if (e.t >= todayStart) ranges.today++;
+    if (e.t >= now - 7 * 86400000) ranges.d7++;
+    if (e.t >= now - 15 * 86400000) ranges.d15++;
+    if (e.t >= now - 30 * 86400000) ranges.d30++;
+  }
+  return ranges;
 }
 
 /* ---------------- 目录大小扫描（白名单目录，防任意路径读取） ---------------- */
@@ -116,13 +146,41 @@ router.use(function (req, res, next) { trackVisit(req); next(); });
 
 router.get('/api/admin/stats', isAdmin, function (req, res) {
   const ips = Object.entries(stats.ips || {}).sort((a, b) => b[1] - a[1]).slice(0, 20);
-  res.json({ success: true, visits: stats.visits || 0, uniqueIps: Object.keys(stats.ips || {}).length,
+  res.json({ success: true, visits: stats.log.length, uniqueIps: Object.keys(stats.ips || {}).length,
+    ranges: visitRanges(),
     topIps: ips.map(([ip, n]) => ({ ip, count: n })), topPaths: Object.entries(stats.paths || {}).sort((a, b) => b[1] - a[1]).slice(0, 10),
-    days: stats.days || {}, firstAt: stats.firstAt });
+    firstAt: stats.firstAt });
+});
+
+// 公开：首页访问统计（累计 / 30 / 15 / 7 / 今日），5 秒缓存防高频
+let publicStatsCache = { data: null, ts: 0 };
+router.get('/api/stats', function (req, res) {
+  const now = Date.now();
+  if (publicStatsCache.data && now - publicStatsCache.ts < 5000) return res.json(publicStatsCache.data);
+  publicStatsCache = { data: { success: true, ranges: visitRanges() }, ts: now };
+  res.json(publicStatsCache.data);
 });
 
 router.get('/api/admin/sizes', isAdmin, function (req, res) {
   res.json({ success: true, sizes: serverSizes() });
+});
+
+// 各设备码存档占用（按 .cache/play-saves/<deviceId>/ 目录统计）
+router.get('/api/admin/save-by-device', isAdmin, function (req, res) {
+  const root = path.join(ROOT, '.cache', 'play-saves');
+  const list = [];
+  try {
+    for (const name of fs.readdirSync(root)) {
+      const dir = path.join(root, name);
+      if (!fs.statSync(dir).isDirectory() || !/^[A-Za-z0-9_-]{4,64}$/.test(name)) continue;
+      const s = dirSize(dir);
+      let meta = {};
+      try { meta = JSON.parse(fs.readFileSync(path.join(dir, 'meta.json'), 'utf8')); } catch (_) {}
+      list.push({ deviceId: name, bytes: s.bytes, files: s.files, updatedAt: meta.updatedAt || meta.savedAt || null });
+    }
+  } catch (_) {}
+  list.sort((a, b) => b.bytes - a.bytes);
+  res.json({ success: true, total: list.reduce((n, x) => n + x.bytes, 0), list });
 });
 
 router.get('/api/admin/update/status', isAdmin, function (req, res) {
@@ -139,13 +197,16 @@ router.post('/api/admin/update/fill', isAdmin, function (req, res) { res.json({ 
 router.post('/api/admin/update/rollback', isAdmin, function (req, res) { res.json({ success: true, ...runUpdate('rollback') }); });
 router.post('/api/admin/update/source', isAdmin, function (req, res) {
   const source = String((req.body && req.body.source) || '').toLowerCase();
-  if (!['token', 'proxy'].includes(source)) return res.status(400).json({ success: false, message: '无效的更新源' });
+  // 兼容多种写法：proxy / gh-proxy / ghproxy / 直连 / token
+  const normalized = /^(proxy|gh-?proxy)$/.test(source) ? 'proxy'
+    : /^(token|direct|直连)$/.test(source) ? 'token' : '';
+  if (!normalized) return res.status(400).json({ success: false, message: '无效的更新源：' + source });
   try {
     const f = path.join(ROOT, 'update-config.json');
     const cfg = JSON.parse(fs.readFileSync(f, 'utf8'));
-    cfg.source = source;
+    cfg.source = normalized;
     fs.writeFileSync(f, JSON.stringify(cfg, null, 2) + '\n', 'utf8');
-    res.json({ success: true, source, message: '更新源已切换为 ' + source });
+    res.json({ success: true, source: normalized, message: '更新源已切换为 ' + normalized });
   } catch (e) { res.status(500).json({ success: false, message: '保存配置失败: ' + e.message }); }
 });
 

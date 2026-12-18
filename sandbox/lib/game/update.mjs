@@ -26,9 +26,9 @@ import fs from "node:fs";
 import path from "node:path";
 import https from "node:https";
 import http from "node:http";
-import { 解压到内存 } from "./../core/unzip.mjs?v=v1797484926765";
-import { 版本 } from "./../core/base.mjs?v=v1797484926765";
-import { 代理下载, 代理取JSON, 有代理, 取代理地址 } from "./../core/http-proxy.mjs?v=v1797484926765";
+import { 解压到内存 } from "./../core/unzip.mjs?v=v1797591139340";
+import { 版本 } from "./../core/base.mjs?v=v1797591139340";
+import { 代理下载, 代理取JSON, 有代理, 取代理地址 } from "./../core/http-proxy.mjs?v=v1797591139340";
 
 export const 仓库 = "3671656786/GF-plugin-xjyl";
 export const Release接口 = "https://api.github.com/repos/" + 仓库 + "/releases/latest";

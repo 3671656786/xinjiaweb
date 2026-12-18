@@ -1962,3 +1962,10 @@ body.play-expanded::before {
 .guide-step code { padding: 1px 5px; border-radius: 4px; background: var(--c-primary-50); color: var(--c-primary-800); font: 500 12px var(--font-mono); }
 @media (min-width: 900px) { .guide-steps { grid-template-columns: repeat(3, 1fr); } }
 .log-md-badge { display: inline-block; padding: 2px 8px; margin: 0 4px 4px 0; border-radius: 4px; background: var(--c-primary-600); color: #fff; font: 600 11px/18px var(--font-sans); }
+
+/* ---- 首页访问统计 ---- */
+.site-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 14px 0; }
+.site-stat { display: flex; flex-direction: column; gap: 2px; padding: 10px 8px; border: 1px solid var(--c-line-soft); border-radius: 10px; background: var(--c-surface); text-align: center; }
+.site-stat span { font-size: 11px; color: var(--c-ink-500); }
+.site-stat strong { font-size: 16px; color: var(--c-primary-700); }
+@media (max-width: 640px) { .site-stats { grid-template-columns: repeat(3, 1fr); } }

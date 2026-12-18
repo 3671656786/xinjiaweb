@@ -1,19 +1,19 @@
 // lib/game/tower.mjs —— 由 index.mjs 拆分（3.0.0）；本文件只放该模块自己的实现，跨模块依赖见顶部 import。
-import { 找玩家键 } from "./../admin/edit.mjs?v=v1797484926765";
-import { S, dget, dn, ds, dset, kfmt, pushLog, rnd } from "./../core/base.mjs?v=v1797484926765";
-import { actBtn, btn, reply, row, 蓝字, 蓝链 } from "./../core/qq.mjs?v=v1797484926765";
-import { 暴击率上限, 闪避上限 } from "./../core/rules.mjs?v=v1797484926765";
-import { P } from "./../core/util.mjs?v=v1797484926765";
-import { 伤害结算, 回执, 塔内每点血药费, 大数, 天下楼刷新卡上限, 天下楼刷新卡比例, 天下楼回合上限, 天下楼回合奖励比例, 天下楼奖励倍数, 天下楼层数, 天下楼收益倍率, 天下楼攻倍数, 天下楼暴伤基准, 天下楼真伤加成, 天下楼经典层, 天下楼经验占比, 天下楼花比例, 天下楼金币比例, 天下楼闪避率, 存战斗, 怪词条, 我词条, 战斗伤害, 战斗记录, 推进敌方阶段, 攻击力, 敌方闪避上限, 敌方阶段值, 敌方阶段概要, 自动卡名, 自动服药 } from "././combat.mjs?v=v1797484926765";
-import { 技能点上限, 灰块, 灰混 } from "././cook.mjs?v=v1797484926765";
-import { 加挑战次数, 当前血量, 我血量上限, 掉生长药水, 敌数据, 设血量 } from "././dungeon.mjs?v=v1797484926765";
+import { 找玩家键 } from "./../admin/edit.mjs?v=v1797591139340";
+import { S, dget, dn, ds, dset, kfmt, pushLog, rnd } from "./../core/base.mjs?v=v1797591139340";
+import { actBtn, btn, reply, row, 蓝字, 蓝链 } from "./../core/qq.mjs?v=v1797591139340";
+import { 暴击率上限, 闪避上限 } from "./../core/rules.mjs?v=v1797591139340";
+import { P } from "./../core/util.mjs?v=v1797591139340";
+import { 伤害结算, 回执, 塔内每点血药费, 大数, 天下楼刷新卡上限, 天下楼刷新卡比例, 天下楼回合上限, 天下楼回合奖励比例, 天下楼奖励倍数, 天下楼层数, 天下楼收益倍率, 天下楼攻倍数, 天下楼暴伤基准, 天下楼真伤加成, 天下楼经典层, 天下楼经验占比, 天下楼花比例, 天下楼金币比例, 天下楼闪避率, 存战斗, 怪词条, 我词条, 战斗伤害, 战斗记录, 推进敌方阶段, 攻击力, 敌方闪避上限, 敌方阶段值, 敌方阶段概要, 自动卡名, 自动服药 } from "././combat.mjs?v=v1797591139340";
+import { 技能点上限, 灰块, 灰混 } from "././cook.mjs?v=v1797591139340";
+import { 加挑战次数, 当前血量, 我血量上限, 掉生长药水, 敌数据, 设血量 } from "././dungeon.mjs?v=v1797591139340";
 // 2.10.0（需求 4.1/4.2）：塔怪数值与副本 / BOSS 同源（三档显式系数），只读段位 / 层数
-import { 副本基准属性, 三档难度系数, 塔敌人词条, 词条强度 } from "././boss.mjs?v=v1797484926765";
-import { fmtNum } from "././equip.mjs?v=v1797484926765";
-import { 经验锚点 } from "././farm.mjs?v=v1797484926765";
-import { addCoin, addCore, attrs, giveItem, pwrOf, recPwr, 倍率对比行, 倍率项, 加经验, 奖励倍率, 系统称号巡检, 战斗蓝量写回 } from "././player.mjs?v=v1797484926765";
-import { dgFind, 剩操作冷却, 设操作冷却 } from "././progress.mjs?v=v1797484926765";
-import { 修甲拦截 } from "././rebirth.mjs?v=v1797484926765";
+import { 副本基准属性, 三档难度系数, 塔敌人词条, 词条强度 } from "././boss.mjs?v=v1797591139340";
+import { fmtNum } from "././equip.mjs?v=v1797591139340";
+import { 经验锚点 } from "././farm.mjs?v=v1797591139340";
+import { addCoin, addCore, attrs, giveItem, pwrOf, recPwr, 倍率对比行, 倍率项, 加经验, 奖励倍率, 系统称号巡检, 战斗蓝量写回 } from "././player.mjs?v=v1797591139340";
+import { dgFind, 剩操作冷却, 设操作冷却 } from "././progress.mjs?v=v1797591139340";
+import { 修甲拦截 } from "././rebirth.mjs?v=v1797591139340";
          // 1 点承伤 ≈ 0.5 星羽（赤霄血露 30/60）
 // 30 层后基础血量逐层加厚（1 层~30 层 = 1.0 倍；250 层 ≈ 12 倍）
 // 2.10.0（需求 4.1）：**天下楼怪已不再使用这两个「按玩家血量缩放」的系数**（数值改为段位纯函数），

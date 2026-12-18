@@ -1,20 +1,20 @@
 // lib/game/combat.mjs —— 由 index.mjs 拆分（3.0.0）；本文件只放该模块自己的实现，跨模块依赖见顶部 import。
-import { 时长 } from "./../admin/admin.mjs?v=v1797484926765";
-import { 敌方闪避上限, S, dall, dget, dn, dset, fileOf, fmt, kfmt, n, pushLog, rnd, wait, 去星甲 } from "./../core/base.mjs?v=v1797484926765";
-import { actBtn, btn, reply, row, 蓝字 } from "./../core/qq.mjs?v=v1797484926765";
-import { 暴击率上限, 闪避上限 } from "./../core/rules.mjs?v=v1797484926765";
-import { P } from "./../core/util.mjs?v=v1797484926765";
-import { BOSS入场返还比例, BOSS失败返还比例, 三档难度系数, 致命打击词条 } from "././boss.mjs?v=v1797484926765";
+import { 时长 } from "./../admin/admin.mjs?v=v1797591139340";
+import { 敌方闪避上限, S, dall, dget, dn, dset, fileOf, fmt, kfmt, n, pushLog, rnd, wait, 去星甲 } from "./../core/base.mjs?v=v1797591139340";
+import { actBtn, btn, reply, row, 蓝字 } from "./../core/qq.mjs?v=v1797591139340";
+import { 暴击率上限, 闪避上限 } from "./../core/rules.mjs?v=v1797591139340";
+import { P } from "./../core/util.mjs?v=v1797591139340";
+import { BOSS入场返还比例, BOSS失败返还比例, 三档难度系数, 致命打击词条 } from "././boss.mjs?v=v1797591139340";
 // 3.0.0（需求 25）：技能表已改为「职业专属」；老的 技能表 导出保留在 cook.mjs 仅作兼容（3.5.5 核对：已无调用方）
-import { 技能点上限, 出招策略文案, 技能效果文案, 我的技能表, 转职费, 转职等级, 灰混 } from "././cook.mjs?v=v1797484926765";
-import { 加信用分 } from "././credit.mjs?v=v1797484926765";
+import { 技能点上限, 出招策略文案, 技能效果文案, 我的技能表, 转职费, 转职等级, 灰混 } from "././cook.mjs?v=v1797591139340";
+import { 加信用分 } from "././credit.mjs?v=v1797591139340";
 // 3.0.0（需求 A/B）：翻倍挑战 + 刷新卡口径都放在 dungeon.mjs（那里才有敌人数值 / 冷却 / 商店的存档口径）
-import { BOSS传说爆率, BOSS总血量, BOSS掉落, BOSS史诗爆率, BOSS普通爆率, 剩传说保底, 剩史诗保底, 剩普通保底, 副本掉落, 加挑战次数, 当前血量, 我血量上限, 挑战次数, 掉生长药水, 敌数据, 敌缩放幅度, 血量倍率显示, 设血量, 翻倍次数, 翻倍上限, 翻倍属性倍, 翻倍敌数据, 翻倍敌属性, 翻倍冷却毫秒, 设挑战冷却翻倍, 刷新卡清分钟, 刷新卡需要张数, 婚姻分成 } from "././dungeon.mjs?v=v1797484926765";
-import { 股事件, 股票tick } from "././econ.mjs?v=v1797484926765";
-import { addCoin, addCore, attrs, gid, giveItem, hasItem, pwrOf, recPwr, takeItem, 倍率对比行, 倍率项, 加经验, 奖励倍率, 授系统称号, 百分比词条键, 细分倍率, 裁剪词条, 词条上限, 读职业, 蓝量上限, 读蓝量, 写蓝量, 战斗蓝量写回 } from "././player.mjs?v=v1797484926765";
-import { dgDone, dgFind, dgMark, 剩挑战冷却, 剩操作冷却, 取挑战冷却, 操作冷却毫秒, 设挑战冷却, 设操作冷却, 副本冷却毫秒, BOSS冷却毫秒 } from "././progress.mjs?v=v1797484926765";
-import { 修甲拦截, 药品回血, 药品集, 药品回蓝, 蓝药集, 自动喝蓝药, 回蓝提示, 没蓝提醒 } from "././rebirth.mjs?v=v1797484926765";
-import { 单刀截断, 天下楼结算, 实际伤害, 怪物伤害, 我方伤害, 战斗已死, 战斗目标, 清死战斗 } from "././tower.mjs?v=v1797484926765";
+import { BOSS传说爆率, BOSS总血量, BOSS掉落, BOSS史诗爆率, BOSS普通爆率, 剩传说保底, 剩史诗保底, 剩普通保底, 副本掉落, 加挑战次数, 当前血量, 我血量上限, 挑战次数, 掉生长药水, 敌数据, 敌缩放幅度, 血量倍率显示, 设血量, 翻倍次数, 翻倍上限, 翻倍属性倍, 翻倍敌数据, 翻倍敌属性, 翻倍冷却毫秒, 设挑战冷却翻倍, 刷新卡清分钟, 刷新卡需要张数, 婚姻分成 } from "././dungeon.mjs?v=v1797591139340";
+import { 股事件, 股票tick } from "././econ.mjs?v=v1797591139340";
+import { addCoin, addCore, attrs, gid, giveItem, hasItem, pwrOf, recPwr, takeItem, 倍率对比行, 倍率项, 加经验, 奖励倍率, 授系统称号, 百分比词条键, 细分倍率, 裁剪词条, 词条上限, 读职业, 蓝量上限, 读蓝量, 写蓝量, 战斗蓝量写回 } from "././player.mjs?v=v1797591139340";
+import { dgDone, dgFind, dgMark, 剩挑战冷却, 剩操作冷却, 取挑战冷却, 操作冷却毫秒, 设挑战冷却, 设操作冷却, 副本冷却毫秒, BOSS冷却毫秒 } from "././progress.mjs?v=v1797591139340";
+import { 修甲拦截, 药品回血, 药品集, 药品回蓝, 蓝药集, 自动喝蓝药, 回蓝提示, 没蓝提醒 } from "././rebirth.mjs?v=v1797591139340";
+import { 单刀截断, 天下楼结算, 实际伤害, 怪物伤害, 我方伤害, 战斗已死, 战斗目标, 清死战斗 } from "././tower.mjs?v=v1797591139340";
 import fs from "node:fs";
 import path from "node:path";
 

@@ -1,9 +1,9 @@
 // lib/game/boss.mjs —— 由 index.mjs 拆分（3.0.0）；本文件只放该模块自己的实现，跨模块依赖见顶部 import。
-import { 敌方闪避上限 } from "././combat.mjs?v=v1797484926765";
-import { 五倍属性, 传说专属, 全部装备, 副本专属, 装备数值, 装备名 } from "././dungeon.mjs?v=v1797484926765";
-import { 经验锚点 } from "././farm.mjs?v=v1797484926765";
-import { 裁剪词条, 百分比词条键, 词条上限 } from "././player.mjs?v=v1797484926765";
-import { BOSS冷却毫秒, DG } from "././progress.mjs?v=v1797484926765";
+import { 敌方闪避上限 } from "././combat.mjs?v=v1797591139340";
+import { 五倍属性, 传说专属, 全部装备, 副本专属, 装备数值, 装备名 } from "././dungeon.mjs?v=v1797591139340";
+import { 经验锚点 } from "././farm.mjs?v=v1797591139340";
+import { 裁剪词条, 百分比词条键, 词条上限 } from "././player.mjs?v=v1797591139340";
+import { BOSS冷却毫秒, DG } from "././progress.mjs?v=v1797591139340";
 
 
 /* ---------- 2.3.1 BOSS 玩法：每 5 级解锁 1 个，共 100 个（列表每页 20 个，最多 10 人组队） ---------- */

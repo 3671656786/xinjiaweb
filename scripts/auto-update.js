@@ -80,33 +80,25 @@ function isCode(rel, cfg) {
 }
 
 function repoUrl(cfg) {
-  const clean = String(cfg.repoHttps || '').replace(/^https?:\/\//, '');
+  // source=token：直连（服务器香港节点延迟低，正常）；source=proxy：gh-proxy（本地网络受限时用）
+  const clean = String(cfg.repoHttps || '').replace(/^https?:\/\//, '').replace(/^github\.com\//, '');
   const token = ENV.GITHUB_TOKEN || '';
-  if (cfg.source === 'token' && token) {
-    return `https://${token}@github.com/${clean.replace(/^github\.com\//, '')}`;
-  }
+  const auth = token ? token + '@' : '';
   if (cfg.source === 'proxy') {
     const prefix = String(cfg.proxyPrefix || 'https://gh-proxy.com/').replace(/\/$/, '');
-    const base = `https://${clean.replace(/^github\.com\//, '')}`;
-    return token ? prefix + '/' + base.replace(/^https?:\/\//, '') : base;
+    return prefix + '/https://' + auth + 'github.com/' + clean;
   }
-  return `https://${clean.replace(/^github\.com\//, '')}`;
+  return 'https://' + auth + clean;
 }
 
 function tmpClone(cfg) {
   fs.mkdirSync(TMP_ROOT, { recursive: true });
   const dir = fs.mkdtempSync(path.join(TMP_ROOT, 'clone-'));
   const url = repoUrl(cfg);
-  const args = ['clone', '--depth', '1', '--branch', cfg.branch || 'main', url, dir];
-  const r = run('git', args);
-  if (r.status !== 0) {
-    // 代理失败时回退直连
-    if (cfg.source === 'proxy') {
-      const direct = `https://${String(cfg.repoHttps).replace(/^https?:\/\//, '').replace(/^github\.com\//, '')}`;
-      const r2 = run('git', ['clone', '--depth', '1', '--branch', cfg.branch || 'main', direct, dir]);
-      if (r2.status !== 0) throw new Error('克隆失败（代理+直连均失败）');
-    } else throw new Error('克隆失败：' + String(r.stderr || '').slice(0, 300));
-  }
+  const args = ['clone', '--filter=blob:none', '--branch', cfg.branch || 'main', url, dir];
+  let r = run('git', args);
+  if (r.status !== 0) r = run('git', ['clone', '--depth', '1', '--branch', cfg.branch || 'main', url, dir]);
+  if (r.status !== 0) throw new Error('克隆失败：' + String(r.stderr || '').replace(/ghp_[A-Za-z0-9]+/g, '***').slice(0, 300));
   return dir;
 }
 

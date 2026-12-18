@@ -1,10 +1,10 @@
 // lib/admin/edit.mjs —— 由 index.mjs 拆分（3.0.0）；本文件只放该模块自己的实现，跨模块依赖见顶部 import。
-import { ownerList } from "././admin.mjs?v=v1797484926765";
-import { S, dget, dn, ds, dset, kfmt, pushLog, 最高权限者 } from "./../core/base.mjs?v=v1797484926765";
-import { actBtn, btn, reply, row, sendAudio } from "./../core/qq.mjs?v=v1797484926765";
-import { P } from "./../core/util.mjs?v=v1797484926765";
-import { players } from "./../game/alliance.mjs?v=v1797484926765";
-import { byGid, hasAcc, pwrOf, recPwr } from "./../game/player.mjs?v=v1797484926765";
+import { ownerList } from "././admin.mjs?v=v1797591139340";
+import { S, dget, dn, ds, dset, kfmt, pushLog, 最高权限者 } from "./../core/base.mjs?v=v1797591139340";
+import { actBtn, btn, reply, row, sendAudio } from "./../core/qq.mjs?v=v1797591139340";
+import { P } from "./../core/util.mjs?v=v1797591139340";
+import { players } from "./../game/alliance.mjs?v=v1797591139340";
+import { byGid, hasAcc, pwrOf, recPwr } from "./../game/player.mjs?v=v1797591139340";
 
 
 /* ---------- ⑥ 最高权限者：修改属性 / 一键清空 ---------- */

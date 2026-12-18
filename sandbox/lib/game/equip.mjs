@@ -1,16 +1,16 @@
 // lib/game/equip.mjs —— 由 index.mjs 拆分（3.0.0）；本文件只放该模块自己的实现，跨模块依赖见顶部 import。
-import { menuBtn } from "./../admin/admin.mjs?v=v1797484926765";
-import { S, dall, dget, dn, ds, dset, kfmt, n, pushLog, rnd } from "./../core/base.mjs?v=v1797484926765";
-import { actBtn, btn, reply, row, 蓝字, 蓝链 } from "./../core/qq.mjs?v=v1797484926765";
-import { 闪避上限 } from "./../core/rules.mjs?v=v1797484926765";
-import { P } from "./../core/util.mjs?v=v1797484926765";
-import { 加点面板, 灰混 } from "././cook.mjs?v=v1797484926765";
-import { 扣世界资金, 补货提示, 资金见底 } from "././credit.mjs?v=v1797484926765";
-import { 显示品质, 规范装备名 } from "././dungeon.mjs?v=v1797484926765";
-import { 是菜品, 菜价, 作物表 } from "././farm.mjs?v=v1797484926765";
-import { addCoin, addCore, allItems, attrs, gid, hasItem, itemPrice, pwrOf, recPwr, takeItem, 裁剪词条, 倍率说明, 全服倍率, 加经验, 我的道具集, 迁移属性字段 } from "././player.mjs?v=v1797484926765";
-import { tInc } from "././progress.mjs?v=v1797484926765";
-import { 是药品, 装备定义, 装备描述, 装备表 } from "././rebirth.mjs?v=v1797484926765";
+import { menuBtn } from "./../admin/admin.mjs?v=v1797591139340";
+import { S, dall, dget, dn, ds, dset, kfmt, n, pushLog, rnd } from "./../core/base.mjs?v=v1797591139340";
+import { actBtn, btn, reply, row, 蓝字, 蓝链 } from "./../core/qq.mjs?v=v1797591139340";
+import { 闪避上限 } from "./../core/rules.mjs?v=v1797591139340";
+import { P } from "./../core/util.mjs?v=v1797591139340";
+import { 加点面板, 灰混 } from "././cook.mjs?v=v1797591139340";
+import { 扣世界资金, 补货提示, 资金见底 } from "././credit.mjs?v=v1797591139340";
+import { 显示品质, 规范装备名 } from "././dungeon.mjs?v=v1797591139340";
+import { 是菜品, 菜价, 作物表 } from "././farm.mjs?v=v1797591139340";
+import { addCoin, addCore, allItems, attrs, gid, hasItem, itemPrice, pwrOf, recPwr, takeItem, 裁剪词条, 倍率说明, 全服倍率, 加经验, 我的道具集, 迁移属性字段 } from "././player.mjs?v=v1797591139340";
+import { tInc } from "././progress.mjs?v=v1797591139340";
+import { 是药品, 装备定义, 装备描述, 装备表 } from "././rebirth.mjs?v=v1797591139340";
 
 export function fmtNum(v) {
   const x = Number(v) || 0;

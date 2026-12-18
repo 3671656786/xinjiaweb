@@ -13,13 +13,13 @@
  * ============================================================ */
 import fs from "node:fs";
 import path from "node:path";
-import { actBtn, btn, reply, row, 蓝字, 蓝链 } from "./../core/qq.mjs?v=v1797484926765";
-import { 版本, dget, dset } from "./../core/base.mjs?v=v1797484926765";
-import { 灰混 } from "././cook.mjs?v=v1797484926765";
-import { isOwner, 读控制台配置, 写控制台配置 } from "./../admin/admin.mjs?v=v1797484926765";
-import { 查发布, 查最新版本, 查发布列表, 执行更新, 安装数据包, 读数据包版本标记, 写数据包版本标记, 比较版本, 是预发布, 下载源表, 取源, 默认源键, 测所有源, 下载zip, 校验包, 设令牌, 读令牌 } from "./update.mjs?v=v1797484926765";
-import { 解压到内存 } from "./../core/unzip.mjs?v=v1797484926765";
-import { 灰块 } from "./cook.mjs?v=v1797484926765";
+import { actBtn, btn, reply, row, 蓝字, 蓝链 } from "./../core/qq.mjs?v=v1797591139340";
+import { 版本, dget, dset } from "./../core/base.mjs?v=v1797591139340";
+import { 灰混 } from "././cook.mjs?v=v1797591139340";
+import { isOwner, 读控制台配置, 写控制台配置 } from "./../admin/admin.mjs?v=v1797591139340";
+import { 查发布, 查最新版本, 查发布列表, 执行更新, 安装数据包, 读数据包版本标记, 写数据包版本标记, 比较版本, 是预发布, 下载源表, 取源, 默认源键, 测所有源, 下载zip, 校验包, 设令牌, 读令牌 } from "./update.mjs?v=v1797591139340";
+import { 解压到内存 } from "./../core/unzip.mjs?v=v1797591139340";
+import { 灰块 } from "./cook.mjs?v=v1797591139340";
 
 const 源存档 = "系统/更新源.json";
 

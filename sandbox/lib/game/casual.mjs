@@ -1,16 +1,16 @@
 // lib/game/casual.mjs —— 由 index.mjs 拆分（3.0.0）；本文件只放该模块自己的实现，跨模块依赖见顶部 import。
-import { 读控制台配置 } from "./../admin/admin.mjs?v=v1797484926765";
-import { S, dget, dn, ds, dset, kfmt, pushLog, rnd, roll, wait, ymd } from "./../core/base.mjs?v=v1797484926765";
-import { actBtn, btn, reply, row, 蓝字 } from "./../core/qq.mjs?v=v1797484926765";
-import { 灰混 } from "./../game/cook.mjs?v=v1797484926765";
-import { P } from "./../core/util.mjs?v=v1797484926765";
-import { 加世界资金, 扣世界资金 } from "././credit.mjs?v=v1797484926765";
-import { 设血量 } from "././dungeon.mjs?v=v1797484926765";
-import { 股事件 } from "././econ.mjs?v=v1797484926765";
-import { 日常经验 } from "././farm.mjs?v=v1797484926765";
-import { addCoin, addCore, addXp, attrs, gid, giveItem, hasItem, recPwr, takeItem, 加经验 } from "././player.mjs?v=v1797484926765";
-import { tInc, tProg } from "././progress.mjs?v=v1797484926765";
-import { 修甲拦截 } from "././rebirth.mjs?v=v1797484926765";
+import { 读控制台配置 } from "./../admin/admin.mjs?v=v1797591139340";
+import { S, dget, dn, ds, dset, kfmt, pushLog, rnd, roll, wait, ymd } from "./../core/base.mjs?v=v1797591139340";
+import { actBtn, btn, reply, row, 蓝字 } from "./../core/qq.mjs?v=v1797591139340";
+import { 灰混 } from "./../game/cook.mjs?v=v1797591139340";
+import { P } from "./../core/util.mjs?v=v1797591139340";
+import { 加世界资金, 扣世界资金 } from "././credit.mjs?v=v1797591139340";
+import { 设血量 } from "././dungeon.mjs?v=v1797591139340";
+import { 股事件 } from "././econ.mjs?v=v1797591139340";
+import { 日常经验 } from "././farm.mjs?v=v1797591139340";
+import { addCoin, addCore, addXp, attrs, gid, giveItem, hasItem, recPwr, takeItem, 加经验 } from "././player.mjs?v=v1797591139340";
+import { tInc, tProg } from "././progress.mjs?v=v1797591139340";
+import { 修甲拦截 } from "././rebirth.mjs?v=v1797591139340";
 
 
 /* ============================================================

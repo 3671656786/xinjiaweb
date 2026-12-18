@@ -24,7 +24,21 @@
     return api(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
   }
   function showShell() { login.hidden = true; shell.hidden = false; loadAll(); }
-  function loadAll() { loadStats(); loadSizes(); loadUpdateStatus(); }
+  function loadAll() { loadStats(); loadSizes(); loadDeviceSaves(); loadUpdateStatus(); }
+
+  function loadDeviceSaves() {
+    api('/api/admin/save-by-device').then(function (j) {
+      var ul = document.getElementById('pl-device-list');
+      ul.textContent = '';
+      (j.list || []).forEach(function (x) {
+        var li = document.createElement('li');
+        var s = document.createElement('span'); s.textContent = x.deviceId;
+        var b = document.createElement('b'); b.textContent = fmt(x.bytes) + ' / ' + x.files + ' 文件';
+        li.appendChild(s); li.appendChild(b); ul.appendChild(li);
+      });
+      if (!(j.list || []).length) ul.innerHTML = '<li><span>暂无云端存档</span></li>';
+    }).catch(function () {});
+  }
 
   document.getElementById('pl-login-form').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -76,6 +90,7 @@
     }).catch(function () {});
   }
   document.getElementById('pl-size-refresh').addEventListener('click', loadSizes);
+  document.getElementById('pl-device-refresh').addEventListener('click', loadDeviceSaves);
 
   function pollJob() {
     api('/api/admin/update/status').then(function (j) {

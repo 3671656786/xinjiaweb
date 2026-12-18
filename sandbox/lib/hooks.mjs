@@ -1,28 +1,28 @@
 // lib/hooks.mjs —— 由 index.mjs 拆分（3.0.0）；本文件只放该模块自己的实现，跨模块依赖见顶部 import。
-import { isBanned, ownerList, 写控制台配置, 同步主人配置, 读控制台配置 } from "././admin/admin.mjs?v=v1797484926765";
-import { registerWebuiCanonical } from "././admin/webui.mjs?v=v1797484926765";
-import { PT, S, dset, n, 最高权限者, 版本, 迁移旧数据, 默认最高权限者 } from "././core/base.mjs?v=v1797484926765";
-import { 进出群提示 } from "././core/misc.mjs?v=v1797484926765";
-import { 记录入群申请, 清理已入群申请 } from "././admin/group-mgr.mjs?v=v1797484926765";
-import { ACT, ack, active, btn, reply, row, 标记请求开始 } from "././core/qq.mjs?v=v1797484926765";
-import { dispatch, onCallback } from "././core/router.mjs?v=v1797484926765";
-import { P, interBtn, interTarget, targetOf, uid, uname } from "././core/util.mjs?v=v1797484926765";
-import { 停止股票时钟, 停止自动时钟, 停止超时时钟, 启动股票时钟, 启动自动时钟, 启动超时时钟, 清理自动垃圾 } from "././game/combat.mjs?v=v1797484926765";
-import { 迁移旧基金 } from "././game/econ.mjs?v=v1797484926765";
-import { 迁移装备槽存档 } from "././game/equip.mjs?v=v1797484926765";
-import { 清理已移除道具, 迁移属性字段全服, 迁移经验累计 } from "././game/player.mjs?v=v1797484926765";
-import { 迁移药物改名 } from "././game/rebirth.mjs?v=v1797484926765";
-import { 启动宠物时钟, 停止宠物时钟 } from "././game/pet.mjs?v=v1797484926765";
-import { noteNick } from "././game/pvp.mjs?v=v1797484926765";
-import { 清理重启的自动出招 } from "././ui/menu.mjs?v=v1797484926765";
+import { isBanned, ownerList, 写控制台配置, 同步主人配置, 读控制台配置 } from "././admin/admin.mjs?v=v1797591139340";
+import { registerWebuiCanonical } from "././admin/webui.mjs?v=v1797591139340";
+import { PT, S, dset, n, 最高权限者, 版本, 迁移旧数据, 默认最高权限者 } from "././core/base.mjs?v=v1797591139340";
+import { 进出群提示 } from "././core/misc.mjs?v=v1797591139340";
+import { 记录入群申请, 清理已入群申请 } from "././admin/group-mgr.mjs?v=v1797591139340";
+import { ACT, ack, active, btn, reply, row, 标记请求开始 } from "././core/qq.mjs?v=v1797591139340";
+import { dispatch, onCallback } from "././core/router.mjs?v=v1797591139340";
+import { P, interBtn, interTarget, targetOf, uid, uname } from "././core/util.mjs?v=v1797591139340";
+import { 停止股票时钟, 停止自动时钟, 停止超时时钟, 启动股票时钟, 启动自动时钟, 启动超时时钟, 清理自动垃圾 } from "././game/combat.mjs?v=v1797591139340";
+import { 迁移旧基金 } from "././game/econ.mjs?v=v1797591139340";
+import { 迁移装备槽存档 } from "././game/equip.mjs?v=v1797591139340";
+import { 清理已移除道具, 迁移属性字段全服, 迁移经验累计 } from "././game/player.mjs?v=v1797591139340";
+import { 迁移药物改名 } from "././game/rebirth.mjs?v=v1797591139340";
+import { 启动宠物时钟, 停止宠物时钟 } from "././game/pet.mjs?v=v1797591139340";
+import { noteNick } from "././game/pvp.mjs?v=v1797591139340";
+import { 清理重启的自动出招 } from "././ui/menu.mjs?v=v1797591139340";
 // 3.2.0：绑定账号后台轮询时钟
-import { 启动绑定时钟, 停止绑定时钟 } from "././admin/bind.mjs?v=v1797484926765";
+import { 启动绑定时钟, 停止绑定时钟 } from "././admin/bind.mjs?v=v1797591139340";
 // 3.3.2：自动解析 —— 必须放在「星甲前缀闸门」之前，否则无前缀链接进不来
-import { 自动解析开, 发解析结果 } from "././media/parseCmd.mjs?v=v1797484926765";
-import { findUrl, detectPlatform } from "././media/parse.mjs?v=v1797484926765";
+import { 自动解析开, 发解析结果 } from "././media/parseCmd.mjs?v=v1797591139340";
+import { findUrl, detectPlatform } from "././media/parse.mjs?v=v1797591139340";
 // 3.3.5：群级免前缀开关
-import { 免前缀开 } from "././admin/group-switch.mjs?v=v1797484926765";
-import { 像指令 } from "././core/like-cmd.mjs?v=v1797484926765";
+import { 免前缀开 } from "././admin/group-switch.mjs?v=v1797591139340";
+import { 像指令 } from "././core/like-cmd.mjs?v=v1797591139340";
 
 
 export async function plugin_init(ctx) {

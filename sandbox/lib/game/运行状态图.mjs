@@ -3,8 +3,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { S } from "./../core/base.mjs?v=v1797484926765";
-import { 取Sharp, escXml, 运势字体 } from "./../ui/card.mjs?v=v1797484926765";
+import { S } from "./../core/base.mjs?v=v1797591139340";
+import { 取Sharp, escXml, 运势字体 } from "./../ui/card.mjs?v=v1797591139340";
 
 // 3.5.4：自带资源在插件目录的 data/ 下；不依赖宿主是否传 pluginPath（自定位兜底）
 const 自身目录 = path.dirname(fileURLToPath(import.meta.url));

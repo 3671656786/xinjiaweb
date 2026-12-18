@@ -32,7 +32,8 @@ function run(cmd, args, opts) {
 
 // push：SSH 443 优先，失败回退 HTTPS+token（GH_SSL_NO_VERIFY 兼容 schannel）
 function pushCode(cwd, token) {
-  if (fs.existsSync(SSH_KEY)) {
+  // 默认 HTTPS+token（稳定，无需 SSH 授权）；只有显式 PREFER_SSH=1 才尝试 SSH
+  if (process.env.PREFER_SSH === '1' && fs.existsSync(SSH_KEY)) {
     const r = run('git', ['push', SSH_REPO, 'HEAD:main'], {
       cwd, env: Object.assign({}, process.env, { GIT_SSH_COMMAND: SSH_CMD })
     });

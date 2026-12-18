@@ -15,7 +15,7 @@
   var CHAT_STATE_KEY = 'xjyl/聊天记录.json';
   var SESS_KEY = 'xjyl_pp_sessions_v1';
   var ACTIVE_KEY = 'xjyl_pp_active_v1';
-  var MAX_TABS = 10;
+  var MAX_TABS = 1; // 单对话模式：体验页只保留一个对话，不再支持多对话
   var LIMIT = 5 * 1024 * 1024; // 上下文上限 5MB（服务端同步）
 
   var form = document.getElementById('pp-form');
@@ -285,6 +285,7 @@
       if (s.messages.length > 400) s.messages = s.messages.slice(-400); // 控制体积
       persistSessions();
       syncChatToCloud();
+      if (shownCount > 0) shownCount++; // 分页模式下同步计数
     }
     var nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight <= 32;
     var li = document.createElement('li');
@@ -342,7 +343,17 @@
   function loadSessions() {
     try {
       var arr = JSON.parse(localStorage.getItem(SESS_KEY) || '[]');
-      if (Array.isArray(arr)) sessions = arr.filter(function (s) { return s && s.id && s.messages; }).slice(0, MAX_TABS);
+      if (Array.isArray(arr)) {
+        var valid = arr.filter(function (s) { return s && s.id && s.messages; });
+        if (valid.length > 1) {
+          // 单对话迁移：把旧的多对话消息按时间合并到一个对话，避免历史丢失
+          var merged = valid[0];
+          var all = [];
+          valid.forEach(function (s) { all = all.concat(s.messages || []); });
+          merged.messages = all.slice(-400);
+          sessions = [merged];
+        } else sessions = valid.slice(0, MAX_TABS);
+      }
     } catch (_) { sessions = []; }
     try { activeId = localStorage.getItem(ACTIVE_KEY) || ''; } catch (_) {}
     if (!sessions.length) {
@@ -392,13 +403,55 @@
     var hint = document.getElementById('pp-hint');
     if (hint) hint.textContent = sessions.length + '/' + MAX_TABS + ' 个对话 · 指令请带「星甲」前缀';
   }
+  // 长对话分页：默认只渲染最新 50 条，向上加载更早的
+  var PAGE_SIZE = 50;
+  var shownCount = 0;
   function renderMessages() {
     log.textContent = '';
+    shownCount = 0;
     var s = current();
     var msgs = s && s.messages ? s.messages : [];
-    if (!msgs.length) push('sys', '输入「星甲菜单」开始体验，点回复里的蓝色按钮也能直接发指令。', true);
-    else msgs.forEach(function (m) { push(m.role, m.text, true); });
+    if (!msgs.length) {
+      push('sys', '输入「星甲菜单」开始体验，点回复里的蓝色按钮也能直接发指令。', true);
+      shownCount = msgs.length;
+      return;
+    }
+    shownCount = Math.min(PAGE_SIZE, msgs.length);
+    msgs.slice(-shownCount).forEach(function (m) { push(m.role, m.text, true); });
+    if (msgs.length > shownCount) addLoadOlderBtn(msgs.length - shownCount);
     log.scrollTop = log.scrollHeight;
+  }
+  function addLoadOlderBtn(remaining) {
+    var li = document.createElement('li');
+    li.className = 'pp-load-older';
+    li.innerHTML = '<button type="button" class="pp-load-older-btn">↑ 加载更早的消息（' + remaining + ' 条）</button>';
+    var btn = li.querySelector('button');
+    btn.addEventListener('click', function () {
+      var s = current();
+      var msgs = s && s.messages ? s.messages : [];
+      var target = Math.min(shownCount + PAGE_SIZE, msgs.length);
+      var older = msgs.slice(msgs.length - target, msgs.length - shownCount);
+      var oldHeight = log.scrollHeight;
+      var frag = document.createDocumentFragment();
+      older.forEach(function (m) {
+        // 构造与 push 一致的消息节点，插到顶部
+        var li2 = document.createElement('li');
+        li2.className = 'pp-msg pp-msg--' + (m.role === 'me' ? 'me' : m.role === 'bot' ? 'bot' : 'sys');
+        var b = document.createElement('div');
+        b.className = 'pp-bubble';
+        if (m.role === 'bot') b.innerHTML = renderReply(m.text);
+        else b.textContent = m.text;
+        li2.appendChild(b);
+        frag.appendChild(li2);
+      });
+      li.parentNode.insertBefore(frag, li);
+      shownCount = target;
+      var remaining2 = msgs.length - shownCount;
+      if (remaining2 > 0) btn.textContent = '↑ 加载更早的消息（' + remaining2 + ' 条）';
+      else if (li.parentNode) li.parentNode.removeChild(li);
+      log.scrollTop += log.scrollHeight - oldHeight; // 保持视口位置
+    });
+    if (log.firstChild) log.insertBefore(li, log.firstChild);
   }
   function switchSession(id) {
     if (busy || id === activeId) return;
@@ -426,12 +479,19 @@
     if (idx < 0) return;
     sessions.splice(idx, 1);
     if (!sessions.length) sessions.push(makeSession('群聊 1'));
+    // 删除后归位：剩余对话重新编号为 群聊 1..N，避免 1,4,5... 的空洞
+    sessions.forEach(function (s, i) { s.name = '群聊 ' + (i + 1); });
     if (activeId === id) activeId = sessions[Math.min(idx, sessions.length - 1)].id;
     persistSessions(); persistActive();
     renderTabs(); renderMessages();
   }
   function newSession() {
     if (busy) return;
+    if (MAX_TABS === 1) {
+      // 单对话模式：如需清空历史，请用数据控制台的删除功能
+      saveAnnounce('当前为单对话模式，不再支持新建多个对话');
+      return;
+    }
     if (sessions.length >= MAX_TABS) {
       saveAnnounce('最多同时打开 ' + MAX_TABS + ' 个对话，请先关闭一个再新建');
       return;

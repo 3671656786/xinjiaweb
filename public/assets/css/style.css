@@ -1969,3 +1969,10 @@ body.play-expanded::before {
 .site-stat span { font-size: 11px; color: var(--c-ink-500); }
 .site-stat strong { font-size: 16px; color: var(--c-primary-700); }
 @media (max-width: 640px) { .site-stats { grid-template-columns: repeat(3, 1fr); } }
+
+/* 首页内嵌体验：bot 消息底部「回复/复制」 */
+.play-msg-actions { display: flex; gap: 10px; margin-top: 2px; }
+.play-msg-act { min-height: 24px; padding: 0; border: 0; background: transparent; color: var(--c-primary-700); font: 500 12px/1.4 var(--font-sans); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.play-msg-act:hover { text-decoration: underline; }
+.play-msg-act-sep { color: var(--c-line-strong); font-size: 12px; }
+@media (max-width: 480px) { .play-msg-act { min-height: 32px; } }

@@ -969,6 +969,15 @@
         if (role === 'bot') body.innerHTML = renderPlayReply(text);
         else body.textContent = text;
         column.appendChild(body);
+        // QQ 客户端对 bot 消息自动附加「回复 / 复制」，首页内嵌体验同样适配
+        if (role === 'bot') {
+          var bar = document.createElement('div');
+          bar.className = 'play-msg-actions';
+          bar.innerHTML = '<button type="button" class="play-msg-act" data-act="reply">回复</button>' +
+            '<span class="play-msg-act-sep">/</span>' +
+            '<button type="button" class="play-msg-act" data-act="copy">复制</button>';
+          column.appendChild(bar);
+        }
         column.appendChild(makeTime());
         li.appendChild(column);
       }
@@ -1144,6 +1153,25 @@
     log.addEventListener('click', function (event) {
       var target = event.target;
       if (!target || !target.closest) return;
+      // bot 消息底部操作：回复 / 复制（QQ 专属能力适配）
+      var act = target.closest('.play-msg-act');
+      if (act) {
+        var kind = act.getAttribute('data-act');
+        var bodyEl = act.closest('.play-msg') && act.closest('.play-msg').querySelector('.play-msg-body');
+        var text = bodyEl ? bodyEl.textContent : '';
+        if (kind === 'copy') {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () { announce('已复制消息'); })
+              .catch(function () { announce('复制失败，请长按选择'); });
+          } else announce('请使用长按选择复制');
+        } else if (kind === 'reply') {
+          var first = (text.split(/\r?\n/).find(function (l) { return l.trim(); }) || '').trim().slice(0, 20);
+          input.value = first ? '回复「' + first + '」：' : '';
+          focusTarget(input);
+          announce('已引用这条消息');
+        }
+        return;
+      }
       var btn = target.closest('.qq-cmd');
       if (!btn || busy) return;
       var cmd = btn.getAttribute('data-cmd') || '';

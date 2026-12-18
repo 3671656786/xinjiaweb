@@ -447,3 +447,17 @@
 .pp-msg-act:hover, .pp-msg-act:focus-visible { color: var(--c-primary-700); }
 .pp-msg-act-sep { color: var(--c-line-strong); font-size: 11px; }
 @media (max-width: 480px) { .pp-msg-actions { margin-left: 40px; gap: 14px; } .pp-msg-act { min-height: 32px; } }
+
+/* 单对话模式：隐藏会话列表侧栏，聊天区铺满 */
+@media (min-width: 900px) {
+  .qq-shell { grid-template-columns: 1fr; }
+  .qq-sidebar { display: none !important; }
+}
+@media (min-width: 1280px) {
+  .qq-shell { grid-template-columns: 1fr 240px; }
+}
+
+/* 长对话分页：加载更早消息 */
+.pp-load-older { list-style: none; text-align: center; padding: 8px 0; }
+.pp-load-older-btn { min-height: 32px; padding: 4px 12px; border: 1px solid var(--c-line-strong); border-radius: 999px; background: var(--c-surface); color: var(--c-primary-700); font: 500 12px/1.4 var(--font-sans); cursor: pointer; }
+.pp-load-older-btn:hover { background: var(--c-primary-50); }

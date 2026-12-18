@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # scripts/register-cli.sh —— 注册系统命令 xinjia（仅 Linux root）
 # 用法：sudo bash scripts/register-cli.sh [安装目录]
-# 注册后任意目录执行：xinjia start|stop|restart|status|update|check|logs
+# 注册后任意目录执行：xinjia（交互式菜单）或 xinjia start|stop|...（直接命令）
 set -euo pipefail
 
 DIR="${1:-$(cd "$(dirname "$0")/.." && pwd)}"
@@ -14,16 +14,8 @@ cat > "$BIN" <<EOF
 #!/usr/bin/env bash
 # 星甲娱乐官网运维命令
 SITE="$DIR"
-case "\${1:-}" in
-  start)   cd "\$SITE" && node scripts/control.js start ;;
-  stop)    cd "\$SITE" && node scripts/control.js stop ;;
-  restart) cd "\$SITE" && node scripts/control.js restart ;;
-  status)  cd "\$SITE" && node scripts/control.js status ;;
-  update)  cd "\$SITE" && node scripts/control.js update ;;
-  check)   cd "\$SITE" && node scripts/control.js check ;;
-  logs)    cd "\$SITE" && node scripts/control.js logs ;;
-  *)       cd "\$SITE" && node scripts/control.js help ;;
-esac
+# 直接把参数透传给 control.js：无参数 → 交互式菜单；有参数 → 对应命令
+cd "\$SITE" && exec node scripts/control.js "\$@"
 EOF
 chmod +x "$BIN"
 echo "[xjyl] 已注册系统命令：$BIN"

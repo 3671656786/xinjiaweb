@@ -1,3 +1,9 @@
+## v1.1.1
+- 修复xinjia交互菜单
+
+## v1.1.1
+- 修复 xinjia 命令无参数时不进交互菜单：register-cli.sh 旧版把无参数转成 help，改为参数直接透传给 control.js。服务器需重新注册：sudo bash scripts/register-cli.sh。
+
 ## v1.1.0
 - QQ风格按钮与图片提示过滤
 

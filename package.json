@@ -1,6 +1,6 @@
 {
   "name": "xingjia-official-site-server",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "星甲娱乐插件官网本地服务（仅回环监听，公开访问，实时同步 Releases）",
   "main": "server.js",

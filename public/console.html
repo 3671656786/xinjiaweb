@@ -39,6 +39,7 @@
         <button type="button" class="pp-btn" id="cc-refresh">刷新</button>
         <button type="button" class="pp-btn" id="cc-download">下载加密存档</button>
         <button type="button" class="pp-btn" id="cc-sync" aria-pressed="true">自动上传：开</button>
+        <button type="button" class="pp-btn" id="cc-chat-sync" aria-pressed="false">聊天云存：关</button>
         <button type="button" class="pp-btn" id="cc-import">导入存档</button>
       </div>
       <input type="file" id="cc-file" accept="application/json,.json" class="sr-only">
@@ -58,6 +59,13 @@
         <label class="cc-field">暴击率(%) <input type="number" id="cc-crit" min="0" max="80" step="0.1" inputmode="decimal"></label>
         <label class="cc-field">暴击伤害(%) <input type="number" id="cc-critDmg" min="0" step="0.1" inputmode="decimal"></label>
         <label class="cc-field">真伤概率(%) <input type="number" id="cc-trueDmg" min="0" max="60" step="0.1" inputmode="decimal"></label>
+        <label class="cc-field">闪避率(%) <input type="number" id="cc-dodge" min="0" max="40" step="0.1" inputmode="decimal"></label>
+        <label class="cc-field">存款 <input type="number" id="cc-deposit" min="0" step="1" inputmode="numeric"></label>
+        <label class="cc-field">贡献 <input type="number" id="cc-contribute" min="0" step="1" inputmode="numeric"></label>
+        <label class="cc-field">等级 <input type="number" id="cc-level" min="0" step="1" inputmode="numeric"></label>
+        <label class="cc-field">经验 <input type="number" id="cc-exp" min="0" step="1" inputmode="numeric"></label>
+        <label class="cc-field">转生 <input type="number" id="cc-rebirth" min="0" step="1" inputmode="numeric"></label>
+        <label class="cc-field">血量上限 <input type="number" id="cc-hpMax" min="0" step="1" inputmode="numeric"></label>
       </div>
       <div class="pp-actions cc-save-row">
         <button type="button" class="pp-btn" id="cc-save">保存到我的存档</button>

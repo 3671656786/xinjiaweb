@@ -367,7 +367,7 @@
       <div class="container">
         <div class="section-head">
           <h2 id="play-title">在线体验星甲</h2>
-          <p class="section-lead">像在 QQ 群一样发指令试试看。体验进度默认只保存在你的浏览器；也可按设备码在服务器留一份备份，72 小时内可随时下载。</p>
+          <p class="section-lead">像在 QQ 群一样发指令试试看。本页为快速体验，进度只保存在当前浏览器，不支持云端保存；需要云端存档请使用独立体验页。</p>
           <p class="section-lead"><a class="text-link" href="play.html">在独立页面全屏体验（手机更方便）<span aria-hidden="true"> →</span></a></p>
         </div>
         <div class="play-card">
@@ -397,25 +397,12 @@
               <svg class="play-send-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m4 11.5 16-7-6.5 16-2.8-6.7L4 11.5Z"/><path d="m10.7 13.8 4.4-4.4"/></svg><span class="play-send-text">发送</span>
             </button>
           </form>
-          <div class="save-bar" id="save-bar">
-            <span class="save-code">设备码 <code id="save-device">—</code></span>
-            <span class="save-usage" id="save-usage" role="status">服务器存档：—</span>
-            <div class="save-actions">
-              <button type="button" class="btn btn--secondary btn--sm" id="save-download">下载存档</button>
-              <button type="button" class="btn btn--secondary btn--sm" id="save-upload">上传存档</button>
-              <button type="button" class="btn btn--secondary btn--sm" id="save-sync" aria-pressed="false">开启同步</button>
-              <button type="button" class="btn btn--secondary btn--sm" id="save-delete">删除服务器数据</button>
-            </div>
-            <input type="file" id="save-file" accept="application/json,.json" class="sr-only">
-            <span class="sr-only" id="save-status" aria-live="polite" aria-atomic="true"></span>
-          </div>
           <div class="save-rules" role="note">
-            <strong>存档规则（请留意）</strong>
+            <strong>存档说明（本页为快速体验）</strong>
             <ul>
-              <li>浏览器本地存档<b>永久保留</b>，只要不清理浏览器数据就能一直游玩。</li>
-              <li>服务器存档按<b>设备码</b>保存，同一码可在另一台设备继续；<b>72 小时内无任何互动即自动删除</b>——聊天、上传、下载、清除文件都算互动，每次互动都会重新计时。</li>
-              <li>每设备上限 <b>5MB</b>，超出后可删除部分（金币 / 背包 / 股票 / 聊天记录）或全部数据再继续。</li>
-              <li><b>自动上传默认开启</b>，开关状态保存在本机；<b>上传自定义文件后会自动关闭</b>，需手动点「开启同步」重新打开。</li>
+              <li>本页体验进度<b>只保存在当前浏览器</b>，<b>不支持云端保存 / 上传 / 下载</b>；清理浏览器数据后进度会丢失。</li>
+              <li>需要云端存档、多设备继续、加密导入导出、聊天记录云保存，请前往<a href="play.html"><b>独立体验页</b></a>。</li>
+              <li>独立体验页：服务器存档按设备码保存，72 小时内无互动自动清理，上限 5MB。</li>
             </ul>
           </div>
           <p class="play-note">

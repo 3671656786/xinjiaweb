@@ -65,8 +65,8 @@ function doDeps() {
 function doStatus() {
   console.log('端口占用: ' + (portBusy() ? '是（服务可能运行中）' : '否（服务未运行）'));
   if (pm2Installed()) console.log(String(run('pm2', ['status', NAME]).stdout || ''));
-  const r = run(process.execPath, ['scripts/auto-update.js', 'check']);
-  console.log(String(r.stdout || r.stderr || '').trim());
+  const r = run(process.execPath, ['scripts/auto-update.js', 'check'], { timeout: 30000 });
+  console.log(String(r.stdout || r.stderr || '').trim() || '更新检查超时（不影响服务状态）');
 }
 function doUpdate() {
   const u = run(process.execPath, ['scripts/auto-update.js', 'pull']);
@@ -78,8 +78,9 @@ function doPluginUpdate() {
   console.log(String(u.stdout || u.stderr || '').trim());
 }
 function doCheck() {
-  const c = run(process.execPath, ['scripts/auto-update.js', 'check']);
-  console.log(String(c.stdout || c.stderr || '').trim());
+  // 加超时保护，避免网络异常时 check 卡住导致菜单不返回
+  const c = run(process.execPath, ['scripts/auto-update.js', 'check'], { timeout: 30000 });
+  console.log(String(c.stdout || c.stderr || '').trim() || '检查超时或失败');
 }
 function doFill() {
   const c = run(process.execPath, ['scripts/auto-update.js', 'fill']);
@@ -132,11 +133,8 @@ function interactive() {
       const fn = ACTIONS[k];
       if (fn) {
         try { fn(); } catch (e) { console.error('失败:', e.message); }
-        // 仿 notes：执行完等待确认再返回主菜单，方便看清输出
-        rl.question('\n' + C.D + '按回车返回主菜单...' + C.R, function () { console.log(''); ask(); });
-        return;
-      }
-      console.log('无效选择，请输入 0-11');
+      } else console.log('无效选择，请输入 0-11');
+      // 仿 notes：执行完自动返回主菜单（加超时避免 check 卡住导致不返回）
       console.log('');
       ask();
     });

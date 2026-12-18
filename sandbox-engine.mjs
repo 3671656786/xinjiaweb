@@ -185,8 +185,37 @@ function restoreState(dataPath, state) {
 /* ------------------------------------------------------------
    跑一条消息：返回 { reply, state, version, blocked }
    ------------------------------------------------------------ */
+// 安全化 incomingState：去掉循环引用 / 函数 / undefined，避免插件 JSON.stringify 崩溃
+function sanitizeState(input) {
+  const seen = new WeakSet();
+  function walk(v, depth) {
+    if (v == null || typeof v !== 'object') {
+      if (typeof v === 'function' || typeof v === 'undefined') return null;
+      return v;
+    }
+    if (depth > 40) return null;
+    if (seen.has(v)) return null; // 循环引用 → 断开
+    seen.add(v);
+    if (Array.isArray(v)) {
+      const out = [];
+      for (const x of v) out.push(walk(x, depth + 1));
+      return out;
+    }
+    const out = {};
+    for (const k of Object.keys(v)) {
+      if (!/^[A-Za-z0-9_\u4e00-\u9fa5./-]{1,120}$/.test(k)) continue; // 防恶意 key
+      out[k] = walk(v[k], depth + 1);
+    }
+    seen.delete(v);
+    return out;
+  }
+  try { return walk(input && typeof input === 'object' ? input : {}, 0); }
+  catch (_) { return {}; }
+}
+
 export async function play(inputText, incomingState) {
   if (!pluginMod) throw new Error('沙箱未初始化');
+  incomingState = sanitizeState(incomingState);
   const text = String(inputText || '').trim().slice(0, MAX_INPUT);
   if (!text) return { reply: '请输入指令，例如：星甲菜单', state: incomingState || {}, version };
 

@@ -56,16 +56,24 @@
     syncBtn.textContent = '自动上传：' + (on ? '开' : '关');
   }
   // 数值在 state 里的路径（严格对应插件 core/util.mjs 的「数据路径表」）
+  // 对应插件 admin.mjs 字段表（16 个主字段，路径取 core/util.mjs 的 P 表）
   var FIELDS = {
     gold: ['tc/游戏数据/星舰数据/金币.json'],
     feather: ['tc/游戏数据/星舰数据/星羽.json'],
     core: ['tc/游戏数据/星舰数据/星核.json'],
+    deposit: ['tc/游戏数据/星舰数据/存款-星羽.json'],
+    contribute: ['tc/游戏数据/星舰数据/联盟贡献.json'],
+    hp: ['tc/游戏数据/星舰数据/血量.json'],
+    hpMax: ['tc/游戏数据/星舰数据/血量上限.json'],
     atk: ['tc/游戏数据/星舰数据/攻击力.json'],
     def: ['tc/游戏数据/星舰数据/防御力.json'],
     crit: ['tc/游戏数据/星舰数据/暴击率.json'],
     critDmg: ['tc/游戏数据/星舰数据/暴击伤害.json'],
-    hp: ['tc/游戏数据/星舰数据/血量.json'],
-    trueDmg: ['tc/游戏数据/星舰数据/真伤概率.json']
+    dodge: ['tc/游戏数据/星舰数据/闪避.json'],
+    trueDmg: ['tc/游戏数据/星舰数据/真伤概率.json'],
+    level: ['tc/游戏数据/星舰数据/等级.json'],
+    exp: ['tc/游戏数据/星舰数据/经验.json'],
+    rebirth: ['tc/游戏数据/星舰数据/转生次数.json']
   };
   function readNumber(state, key) {
     var paths = FIELDS[key];
@@ -140,6 +148,22 @@
   });
 
   // 保存：只写当前设备码
+  // 聊天云存开关（与独立体验页共用 localStorage key）
+  (function initChatSync() {
+    var btn = document.getElementById('cc-chat-sync');
+    if (!btn) return;
+    var KEY = 'xjyl_chat_sync_v1';
+    function read() { try { return JSON.parse(localStorage.getItem(KEY) || 'false') === true; } catch (_) { return false; } }
+    function paint(on) { btn.setAttribute('aria-pressed', on ? 'true' : 'false'); btn.textContent = '聊天云存：' + (on ? '开' : '关'); }
+    paint(read());
+    btn.addEventListener('click', function () {
+      var on = !read();
+      try { localStorage.setItem(KEY, JSON.stringify(on)); } catch (_) {}
+      paint(on);
+      notice('聊天记录云端保存已' + (on ? '开启（占用额外空间）' : '关闭'), 'ok');
+    });
+  })();
+
   document.getElementById('cc-save').addEventListener('click', function () {
     var state = applyForm(localState());
     fetch('/api/play/save', {

@@ -1,6 +1,8 @@
 // lib/core/misc.mjs —— 由 index.mjs 拆分（3.0.0）；本文件只放该模块自己的实现，跨模块依赖见顶部 import。
 import { 写控制台配置, 读控制台配置 } from "./../admin/admin.mjs?v=v1797591139340";
 import { PT, S, dget, dn, dset, mdImg, ymd, 版本 } from "././base.mjs?v=v1797591139340";
+// 3.5.7-rc.17：进退群通知文案可由模板配置（发送机制仍在本文件，不动）
+import { 渲染提示, 开关 as 通知开关 } from "./../admin/notify.mjs?v=v1797591139340";
 import { ack, api, cmdInput, delMsg, reply, sendSegs, 发图片, 主动可用, 被动窗口毫秒 } from "././qq.mjs?v=v1797591139340";
 import { 闪避上限 } from "././rules.mjs?v=v1797591139340";
 import { P, interBtn, interTarget, targetOf, uid } from "././util.mjs?v=v1797591139340";
@@ -60,7 +62,8 @@ export function 时间文本(ts) {
 export async function 进出群提示(ctx, event, 类型) {
   const g = S(event && event.group_openid);
   if (!g) return;
-  if (S(dget(ctx, P.入群欢迎, g, "开启")) === "关闭") return;
+  // 3.5.7-rc.17：开关兼容新旧配置（新档 进退通知.json 优先，回退旧 P.入群欢迎）
+  if (!通知开关(ctx, g)) return;
   /* 3.3.17 修复：新成员进群 / 退群事件（GROUP_MEMBER_ADD/REMOVE）不是消息事件，官方不带 msg_id，
    * 直接 reply 只能走主动消息 → 未开通主动权限时必失败（40034105），表现就是「进群不发言」。
    * 官方提供「被动回复」：凭本群最近一条真实消息的 msg_id + 递增 msg_seq，在窗口期内可回复多次。
@@ -83,24 +86,19 @@ export async function 进出群提示(ctx, event, 类型) {
   const 时间 = 时间文本(event && event.timestamp);
   const 是进群 = 类型 === "add";
   await 发头像(ctx, 目标, 取用户头像Url(ctx, event));
-  const 行 = 是进群
-    ? [
-      "欢迎新成员加入本群！",
-      "您的id为：" + openid,
-      "进群时间:" + 时间,
-      "如需关闭提示",
-      "请艾特我发“入群欢迎”"
-    ]
-    : [
-      "很遗憾，有成员离开了本群！",
-      "TA的id为：" + openid,
-      "退群时间:" + 时间,
-      "如需关闭提示",
-      "请艾特我发“入群欢迎”"
-    ];
+  // 3.5.7-rc.17：文案由模板引擎渲染（默认复刻原样式）；渲染失败回退原文案，绝不因模板问题不发言。
+  let 文案 = "";
+  try { 文案 = await 渲染提示(ctx, event, 类型); } catch (e) {
+    if (ctx.logger && ctx.logger.warn) ctx.logger.warn("[xjyl] 进退通知文案渲染失败，用默认:", e);
+  }
+  if (!文案) 文案 = 是进群
+    ? "欢迎新成员加入本群！\n您的id为：" + openid + "\n进群时间:" + 时间 + "\n如需关闭提示\n请艾特我发“入群欢迎”"
+    : "很遗憾，有成员离开了本群！\nTA的id为：" + openid + "\n退群时间:" + 时间 + "\n如需关闭提示\n请艾特我发“入群欢迎”";
   try {
-    // 艾特该成员（蓝色 @）：进群提示里 @ 新成员，退群时成员已不在，只发文本
-    await reply(ctx, 目标, 行.join("\n"), 是进群
+    // 艾特该成员（蓝色 @）：进群提示里 @ 新成员，退群时成员已不在，只发文本。
+    // 若模板里已自带 [艾特:目标] 变量，则不再额外艾特，避免重复 @。
+    const 自带艾特 = 文案.indexOf('<qqbot-at-user') >= 0;
+    await reply(ctx, 目标, 文案, 是进群 && !自带艾特
       ? { 标题: "", 艾特id: openid }
       : { 标题: "", 无艾特: true });
   }

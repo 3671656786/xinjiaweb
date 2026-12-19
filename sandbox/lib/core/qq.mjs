@@ -72,6 +72,38 @@ export async function api(ctx, p, params) {
   return ctx.actions.call(p, params || {}, ctx.adapterName);
 }
 
+/* ---------- 群成员禁言（群管模块共用：刷屏 / 入群验证 / 禁发）----------
+ * 返回 {ok, 类, 特权, 原因}：类 = 成功 / 机器人 / 管理员 / 无权限 / 其他。
+ * ⚠️ 必须区分「目标成员是机器人/管理员」与「机器人自己没权限」。
+ */
+const 禁言路径 = (gid) => "/v2/groups/" + S(gid) + "/restrict_chat_setting";
+export async function 禁言(ctx, gid, u, 毫秒) {
+  try {
+    await api(ctx, 禁言路径(gid), { members: [{ op: "add", member_openid: S(u), mute_expire_at: new Date(Date.now() + 毫秒).toISOString().replace(/\.\d{3}Z$/, "Z") }] });
+    return { ok: true, 类: "成功", 特权: false };
+  } catch (e) {
+    const 文 = (e && e.message) || String(e || "");
+    let 类 = "其他";
+    if (/机器人/iu.test(文)) 类 = "机器人";
+    else if (/群主|管理员|owner|admin/iu.test(文)) 类 = "管理员";
+    else if (/无权限|权限|11253|forbidden|no.?permission|白名单/iu.test(文)) 类 = "无权限";
+    return { ok: false, 类, 特权: 类 === "机器人" || 类 === "管理员", 原因: 文 };
+  }
+}
+export async function 解除禁言(ctx, gid, u) {
+  try { await api(ctx, 禁言路径(gid), { members: [{ op: "del", member_openid: S(u) }] }); return true; } catch (e) { return false; }
+}
+// 查某成员是否真被禁言：返回剩余毫秒；查不到 0；查询不可用 -1
+export async function 查禁言剩余(ctx, gid, u) {
+  try {
+    const r = await api(ctx, 禁言路径(gid), { __method: "GET" });
+    const d = (r && (r.data || r)) || {};
+    const 列 = Array.isArray(d.members) ? d.members : [];
+    const 命 = 列.find((x) => S(x.member_openid) === S(u) && x.mute_expire_at);
+    return 命 ? Math.max(0, Date.parse(命.mute_expire_at) - Date.now()) : 0;
+  } catch (e) { return -1; }
+}
+
 
 // 蓝色艾特：Markdown 里的 `<@openid>` 会被 QQ 渲染成蓝色的 @ 提示
 // 2.2.1：按需求「所有功能都要带蓝色艾特，否则发不出去」，群聊/私聊都加。

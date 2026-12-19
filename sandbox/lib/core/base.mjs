@@ -47,7 +47,7 @@ export const 自身目录 = (() => {
 
 
 
-export const 版本 = "3.5.6";
+export const 版本 = "3.5.7";
 
 
 // 2.6.0：最高权限者改为「插件配置」可改（控制台 → 插件 → GF-plugin-xjyl → 配置）

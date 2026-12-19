@@ -92,8 +92,9 @@
   document.getElementById('pl-size-refresh').addEventListener('click', loadSizes);
   document.getElementById('pl-device-refresh').addEventListener('click', loadDeviceSaves);
 
+  var jobScope = ''; // 'plugin' = 插件更新；'' = 网站更新
   function pollJob() {
-    api('/api/admin/update/status').then(function (j) {
+    api('/api/admin/update/status' + (jobScope ? '?scope=' + jobScope : '')).then(function (j) {
       var job = j.job;
       if (!job) { clearInterval(timer); timer = null; return; }
       output.textContent = (job.action || '') + (job.running ? '（进行中）' : '（完成，退出码 ' + job.exitCode + '）') + '\n\n' + (job.output || '');
@@ -109,11 +110,13 @@
   }
 
   function runAction(url, body) {
+    jobScope = ''; // 网站更新
     output.textContent = '执行中…';
     jsonPost(url, body).then(function () { startPoll(); pollJob(); })
       .catch(function (e) { output.textContent = '失败：' + e.message; });
   }
   document.getElementById('pl-check').addEventListener('click', function () {
+    jobScope = ''; // 网站更新
     output.textContent = '检查中…';
     api('/api/admin/update/check').then(function () { startPoll(); pollJob(); })
       .catch(function (e) { output.textContent = '失败：' + e.message; });
@@ -141,15 +144,36 @@
       box.textContent = ''; box.appendChild(v); box.appendChild(a); box.appendChild(pre);
     }).catch(function (e) { box.innerHTML = '<p class="pl-hint">拉取失败：' + e.message + '</p>'; });
   }
+  document.getElementById('pl-restart').addEventListener('click', function () {
+    if (!window.confirm('确定重启服务？\n\n· 约 5 秒内无法访问\n· 管理员登录态会保留（会话持久化）\n· 正在进行的上传/下载会中断')) return;
+    var btn = this;
+    btn.disabled = true; btn.textContent = '重启中…';
+    jsonPost('/api/admin/restart').then(function (j) {
+      output.textContent = j.message || '服务正在重启…';
+      // 轮询等待恢复
+      var tries = 0;
+      var t = setInterval(function () {
+        tries++;
+        api('/api/admin/me').then(function () {
+          clearInterval(t); btn.disabled = false; btn.textContent = '重启服务';
+          output.textContent = '服务已恢复'; loadAll();
+        }).catch(function () {
+          if (tries > 30) { clearInterval(t); btn.disabled = false; btn.textContent = '重启服务'; output.textContent = '重启超时，请手动检查服务状态'; }
+        });
+      }, 2000);
+    }).catch(function (e) { btn.disabled = false; btn.textContent = '重启服务'; output.textContent = '重启失败：' + e.message; });
+  });
   document.getElementById('pl-plugin-refresh').addEventListener('click', loadPlugin);
   document.getElementById('pl-plugin-check').addEventListener('click', function () {
     output.textContent = '检查插件更新中…';
+    jobScope = 'plugin';
     jsonPost('/api/admin/plugin-update/check').then(function () { startPoll(); pollJob(); })
       .catch(function (e) { output.textContent = '失败：' + e.message; });
   });
   document.getElementById('pl-plugin-pull').addEventListener('click', function () {
     if (!window.confirm('确认更新在线体验插件到最新版本（含 rc 预览版）？体验存档会保留。')) return;
     output.textContent = '更新体验插件中…';
+    jobScope = 'plugin';
     jsonPost('/api/admin/plugin-update/pull').then(function () { startPoll(); pollJob(); })
       .catch(function (e) { output.textContent = '失败：' + e.message; });
   });

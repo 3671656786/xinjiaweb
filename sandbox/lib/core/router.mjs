@@ -1,7 +1,7 @@
 // lib/core/router.mjs —— 由 index.mjs 拆分（3.0.0）；本文件只放该模块自己的实现，跨模块依赖见顶部 import。
 import { announce, banListPanel, banOne, giveTo, groupInfo, groupPanel, isOwner, logPanel, menuBtn, ownerList, ownerMenu, ownersPanel, recallOne, resetPlayer, resetTasks, setField, statsPanel, viewPlayer, welcomeToggle, 写控制台配置, 字段定义, 软重启, 运行状态面板, 控制台诊断, 药田管理面板, 药田改田, 药田开垦, 塔进度面板, 指令总览面板, 重置天下楼确认, 执行管理危险 } from "./../admin/admin.mjs?v=v1797591139340";
 // 3.1.19：群管功能（仿照示例机器人）
-import { 群管帮助, 入群申请列表, 处理单条入群, 批量处理入群, 禁言成员, 解禁成员, 禁言状态, 进退群通知开关, 基础群管, 入群验证, 撤回系统, 违禁系统, 运营数据, 入群审核面板, 踢人成员, 群成员列表 } from "./../admin/group-mgr.mjs?v=v1797591139340";
+import { 群管帮助, 入群申请列表, 处理单条入群, 批量处理入群, 禁言成员, 解禁成员, 禁言状态, 进退群通知开关, 基础群管, 入群验证, 撤回系统, 违禁系统, 运营数据, 入群审核面板, 踢人成员, 群成员列表, 自动审核面板, 自动审核指令 } from "./../admin/group-mgr.mjs?v=v1797591139340";
 // 3.2.0：绑定账号（QQ号 ↔ openid，解锁群管功能）
 import { 绑定账号, 绑定确认, 绑定校验, 绑定列表, 查号, 绑定重登, 读绑定byOpenid } from "./../admin/bind.mjs?v=v1797591139340";
 import { 修改属性面板, 改属性, 是最高权限, 清空修改 } from "./../admin/edit.mjs?v=v1797591139340";
@@ -32,12 +32,26 @@ import { 英文时长转中文, 译指令 } from "./../game/translate.mjs?v=v179
 import { biliDo, musicCmd, musicMenu } from "./../media/music.mjs?v=v1797591139340";
 // 3.3.0：多平台链接解析（星甲解析 + 群自动解析开关）
 import { 发解析结果, 自动解析开关, 解析帮助 } from "./../media/parseCmd.mjs?v=v1797591139340";
-import { 强制绑定开, 设强制绑定, 未知提示开, 未知提示全局开, 未知提示群设, 设未知提示全局, 设未知提示群, 清未知提示群 } from "./../game/开关.mjs?v=v1796448052432";
-import { 检查昵称 } from "./../content/违禁词.mjs?v=v1796479066965";
+import { 强制绑定开, 设强制绑定, 未知提示开, 未知提示全局开, 未知提示群设, 设未知提示全局, 设未知提示群, 清未知提示群 } from "./../game/switches.mjs?v=v1796448052432";
+import { 检查昵称 } from "./../content/banned-words.mjs?v=v1796479066965";
 import { isGm } from "./../core/util.mjs?v=v1797591139340";
+// 3.5.7-rc.2：刷屏检测（迁移自钙妻插件）
+import { 刷屏指令, 刷屏菜单 } from "./../admin/spam.mjs?v=v1797591139340";
+// 3.5.7-rc.4：入群验证（迁移自钙妻插件）
+import { 验证指令, 按钮回调 as 验证按钮 } from "./../admin/verify.mjs?v=v1797591139340";
+// 3.5.7-rc.13：禁发管理（迁移自钙妻插件）
+import { 禁发指令 } from "./../admin/forbid.mjs?v=v1797591139340";
+// 3.5.7-rc.15：违禁管理（迁移自钙妻插件 wjgl）
+import { 违禁指令 } from "./../admin/banned.mjs?v=v1797591139340";
+// 3.5.7-rc.17：进退通知增强（迁移自钙妻插件 group_jt）
+import { 通知指令, 通知面板 } from "./../admin/notify.mjs?v=v1797591139340";
+// 3.5.7-rc.18：禁言查询（迁移自钙妻插件 jylb）
+import { 禁言查询指令 } from "./../admin/mute-list.mjs?v=v1797591139340";
+// 3.5.7-rc.21：黑白名单（迁移自钙妻插件 hbmd）
+import { 名单指令, 名单面板 } from "./../admin/blacklist.mjs?v=v1797591139340";
 // 3.3.5：群级免前缀 / 免绑定开关
 import { 群开关命令, 免绑定开 } from "./../admin/group-switch.mjs?v=v1797591139340";
-import { 图片开关命令 } from "./../game/图片开关.mjs?v=v1796572723940";
+import { 图片开关命令 } from "./../game/image-switch.mjs?v=v1796572723940";
 import { battle, fortune, gate, superpower, 发属性卡, 属性面板, 运势原图 } from "./../ui/card.mjs?v=v1797591139340";
 import { mainMenu, 使用指南, 公告详情, 完整指令菜单, 完整菜单, 我的称号面板, 星甲菜单, 更新公告, 偏好总览 } from "./../ui/menu.mjs?v=v1797591139340";
 import fs from "node:fs";
@@ -55,7 +69,7 @@ export async function dispatch(ctx, ses, m0) {
     || /星甲https?:\/\//i.test(S(m0)) || /https?:\/\//i.test(S(m0));   // 含链接的消息（手动解析/星甲+链接）无需绑定
   // 3.3.5：本群开启「免绑定」→ 跳过强制绑定（其他群不受影响）
   const 本群免绑定 = t && t.scope === "group" && t.group_openid ? 免绑定开(ctx, t.group_openid) : false;
-  // 3.4.13：全局强制绑定开关（主人可关，默认开）+ 主人豁免（主人永远不受强制绑定影响）
+  // 3.5.7-rc.2：全局强制绑定默认改为关（3.4.13~3.5.6 默认开）+ 主人豁免（主人永远不受强制绑定影响）
   const 需强制绑定 = 强制绑定开(ctx) && !owner;
   if (!绑定类 && !本群免绑定 && 需强制绑定) {
     let 已绑 = null;
@@ -195,11 +209,30 @@ export async function dispatch(ctx, ses, m0) {
   // 3.1.20：群管功能（仿示例机器人，6 大板块）/ 入群申请（单个+批量）/ 进退群通知 / 禁言
   if (m === "群管" || m === "群管理" || m === "群管菜单" || m === "群管功能" || m === "群管帮助") { await 群管帮助(ctx, t, u); return true; }
   if (m === "基础群管") { await 基础群管(ctx, t, u); return true; }
-  if (m === "入群验证") { await 入群验证(ctx, t, u); return true; }
+  // 3.5.7-rc.4：入群验证改用迁移版（原 group-mgr 的占位页已废弃）
+  if (m === "入群验证" || m === "验证菜单") { await 验证指令(ctx, ses, "验证"); return true; }
+  { if (/^验证/.test(m)) { if (await 验证指令(ctx, ses, m)) return true; } }
   if (m === "撤回系统" || m === "撤回功能") { await 撤回系统(ctx, t, u); return true; }
-  { const zz = m.match(/^违禁系统\s*(.*)$/); if (zz) { await 违禁系统(ctx, t, u, zz[1] || ""); return true; } }
+  // 3.5.7-rc.2：刷屏检测（迁移自钙妻插件）——「星甲刷屏检测 / 星甲刷屏开关开 / 星甲刷屏短窗口 10 6 …」
+  { if (/^刷屏/.test(m)) { if (await 刷屏指令(ctx, ses, m)) return true; } }
+  // 3.5.7-rc.13：禁发管理（迁移自钙妻插件）
+  { if (/^禁发/.test(m)) { if (await 禁发指令(ctx, ses, m)) return true; } }
+  // 3.5.7-rc.15：违禁管理（迁移自钙妻插件）——旧「违禁系统」桥接到新模块，老用户习惯不丢
+  { const zz = m.match(/^违禁系统\s*(.*)$/); if (zz) {
+      const 旧参 = S(zz[1]).trim();
+      let 新令 = "违禁管理";   // 无参数打开新菜单
+      const mm = 旧参.match(/^(添加|加|删除|删|清空)\s*(.*)$/);
+      if (mm) {
+        const 动作 = (mm[1] === "添加" || mm[1] === "加") ? "添加模糊" : (mm[1] === "删除" || mm[1] === "删") ? "删除模糊" : "清空模糊";
+        新令 = "违禁" + 动作 + (mm[2] ? " " + mm[2] : "");
+      }
+      if (await 违禁指令(ctx, ses, 新令)) return true;
+    } }
+  { if (/^违禁/.test(m)) { if (await 违禁指令(ctx, ses, m)) return true; } }
   if (m === "运营数据") { await 运营数据(ctx, t, u); return true; }
   if (m === "入群审核" || m === "入群申请列表" || m === "入群申请") { await 入群审核面板(ctx, t, u); return true; }
+  // 3.5.7-rc.16：自动审核配置（融进入群申请流程），前缀「审核」与「入群审核」区分
+  { if (/^审核/.test(m)) { if (await 自动审核指令(ctx, ses, m)) return true; } }
   { const zz = m.match(/^(同意|拒绝)入群申请\s*[#|：: ]\s*([0-9]{1,4})$/); if (zz) { await 处理单条入群(ctx, t, u, zz[2], zz[1] === "同意", ev); return true; } }
   { const zz = m.match(/^(批量同意入群|批量拒绝入群|全部同意入群|全部拒绝入群)\s*[#|：: ]?\s*([\d,，、\s]*)$/); if (zz) { await 批量处理入群(ctx, t, u, /^全部/.test(zz[1]) ? "全部" : zz[2], /同意/.test(zz[1]), ev); return true; } }
   { const zz = m.match(/^进退群通知\s*(开启|关闭|on|off)?$/i); if (zz) { await 进退群通知开关(ctx, t, u, zz[1] || ""); return true; } }
@@ -217,11 +250,19 @@ export async function dispatch(ctx, ses, m0) {
   { const zz = m.match(/^解禁(?:\s+(\S+))?$/); if (zz) { await 解禁成员(ctx, t, u, zz[1] || "", ev); return true; } }
   { const zz = m.match(/^踢人\s+(\S+)$/); if (zz) { await 踢人成员(ctx, t, u, zz[1], ev); return true; } }
   { const zz = m.match(/^踢人\s+([0-9]{1,5})$/); if (zz) { await 踢人成员(ctx, t, u, " @ " + zz[1], ev); return true; } }
-  if (m === "群成员列表" || m === "群成员") { await 群成员列表(ctx, t, u); return true; }
+  { const zz = m.match(/^群成员列表\s*(\d+)?$|^群成员\s*(\d+)?$/); if (zz) { await 群成员列表(ctx, t, u, zz[1] || zz[2] || ""); return true; } }
   if (m === "禁言状态") { await 禁言状态(ctx, t, u); return true; }
+  // 3.5.7-rc.18：禁言查询（完整版：分页/倒计时/单个+全部解禁；「禁言状态」是简版，两者并存）
+  { if (/^禁言查询/.test(m)) { if (await 禁言查询指令(ctx, ses, m)) return true; } }
+  // 3.5.7-rc.21：黑白名单
+  if (m === "黑白名单" || m === "名单") { await 名单面板(ctx, t, u); return true; }
+  { if (/^名单/.test(m)) { if (await 名单指令(ctx, ses, m)) return true; } }
   // 3.1.20：旧「群管」已改指向新的群管功能菜单（见上方分支），groupPanel 仅保留给旧按钮回调兜底
   if (m === "本群信息") { await groupInfo(ctx, t, ev); return true; }
   if (m === "入群欢迎") { await welcomeToggle(ctx, t, ev); return true; }
+  // 3.5.7-rc.17：进退通知文案配置（「入群欢迎」仍是旧开关，本分支是新的文案设置）
+  if (m === "欢迎设置" || m === "欢迎菜单") { await 通知面板(ctx, t, u); return true; }
+  { if (/^欢迎/.test(m)) { if (await 通知指令(ctx, ses, m)) return true; } }
   if (m === "撤回" || m === "撤回上一条" || m === "撤回最近") { await recallOne(ctx, t, ""); return true; }
   let rm = m.match(/^撤回(?:消息)?#(.+)$/);
   if (rm) { await recallOne(ctx, t, rm[1]); return true; }
@@ -947,6 +988,8 @@ export async function onCallback(ctx, ses, act) {
   // 2.6.0 修复：原来只解构到 a2，下面「加点 / addpt」用了 a3 → 点【加点】按钮会 ReferenceError 直接崩，
   //   表现是「点了没反应 / 报处理出错」。这里补齐 a3（以及后续可能用到的 a4）。
   const name = parts[0], a1 = parts[1], a2 = parts[2], a3 = parts[3], a4 = parts[4], a5 = parts[5], a6 = parts[6];
+  // 3.5.7-rc.4：入群验证的答题按钮（act = 验证答|token|序号）
+  if (name === "验证答") { if (await 验证按钮(ctx, ses, act)) return true; }
   if (name === "info") {
     await reply(ctx, t, pText(ctx, u), {
       标题: "🛡️ 战甲属性",

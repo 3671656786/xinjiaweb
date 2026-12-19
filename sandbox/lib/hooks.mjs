@@ -23,6 +23,16 @@ import { findUrl, detectPlatform } from "././media/parse.mjs?v=v1797591139340";
 // 3.3.5：群级免前缀开关
 import { 免前缀开 } from "././admin/group-switch.mjs?v=v1797591139340";
 import { 像指令 } from "././core/like-cmd.mjs?v=v1797591139340";
+// 3.5.7-rc.2：刷屏检测（迁移自钙妻插件）——群消息拦截，需在前缀闸门之前跑
+import { 刷屏检查, 启动刷屏清理时钟, 停止刷屏清理时钟 } from "././admin/spam.mjs?v=v1797591139340";
+// 3.5.7-rc.4：入群验证（迁移自钙妻插件）——答题消息 / 入群事件 / 按钮回调
+import { 消息检查 as 验证消息检查, 入群触发 as 验证入群, 退群作废 as 验证退群, 按钮回调 as 验证按钮, 恢复 as 验证恢复, 停全部 as 验证停表 } from "././admin/verify.mjs?v=v1797591139340";
+// 3.5.7-rc.13：禁发管理（迁移自钙妻插件）——群消息拦截
+import { 禁发检查, 禁发指令 } from "././admin/forbid.mjs?v=v1797591139340";
+// 3.5.7-rc.15：违禁管理（迁移自钙妻插件 wjgl）
+import { 违禁检查 } from "././admin/banned.mjs?v=v1797591139340";
+// 3.5.7-rc.21：黑白名单（发言即踢 + 退群自动拉黑）
+import { 发言检查 as 名单发言检查, 退群拉黑 } from "././admin/blacklist.mjs?v=v1797591139340";
 
 
 export async function plugin_init(ctx) {
@@ -86,6 +96,14 @@ export async function plugin_init(ctx) {
   try { 启动股票时钟(ctx); } catch (e) {
     if (ctx.logger && ctx.logger.warn) ctx.logger.warn("[xjyl] 股票时钟启动失败:", e);
   }
+  // 3.5.7-rc.2：刷屏检测的状态清理时钟
+  try { 启动刷屏清理时钟(); } catch (e) {
+    if (ctx.logger && ctx.logger.warn) ctx.logger.warn("[xjyl] 刷屏检测时钟启动失败:", e);
+  }
+  // 3.5.7-rc.4：入群验证——恢复未到期会话的计时
+  try { await 验证恢复(ctx); } catch (e) {
+    if (ctx.logger && ctx.logger.warn) ctx.logger.warn("[xjyl] 入群验证恢复失败:", e);
+  }
   // 2.6.0（需求 6）：重新挂上网页控制台（路由 + 页面 + 静态资源）
   try { registerWebuiCanonical(ctx); } catch (e) {
     if (ctx.logger && ctx.logger.warn) ctx.logger.warn("[xjyl] 网页控制台注册失败:", e);
@@ -105,6 +123,8 @@ export async function plugin_cleanup(ctx) {
   try { 停止绑定时钟(); } catch (e) { /* ignore */ }
   停止超时时钟();
   停止股票时钟();
+  try { 停止刷屏清理时钟(); } catch (e) { /* ignore */ }
+  try { 验证停表(); } catch (e) { /* ignore */ }
   if (ctx.logger && ctx.logger.info) ctx.logger.info("[xjyl] 插件已卸载");
 }
 
@@ -197,6 +217,25 @@ export async function plugin_onmessage(ctx, event) {
   const t = targetOf(event);
   const u = uid(event);
   if (!u) return;
+  // 3.5.7-rc.2：刷屏检测 —— 群消息拦截，必须在「星甲前缀闸门」之前跑（刷屏的是不带前缀的普通聊天）。
+  //   命中处罚后直接返回，不再进入指令解析。检查失败不影响正常流程。
+  if (t.scope === "group") {
+    // 3.5.7-rc.21：黑白名单 —— 黑名单发言即踢（最高优先级）
+    try { if (await 名单发言检查(ctx, event)) return; } catch (e) {
+      if (ctx.logger && ctx.logger.warn) ctx.logger.warn("[xjyl] 黑白名单检查异常:", e);
+    }
+    try { if (await 刷屏检查(ctx, event)) return; } catch (e) {
+      if (ctx.logger && ctx.logger.warn) ctx.logger.warn("[xjyl] 刷屏检测异常:", e);
+    }
+    // 3.5.7-rc.13：禁发管理（按消息类型拦截）
+    try { if (await 禁发检查(ctx, event)) return; } catch (e) {
+      if (ctx.logger && ctx.logger.warn) ctx.logger.warn("[xjyl] 禁发管理异常:", e);
+    }
+    // 3.5.7-rc.15：违禁管理（词库命中拦截）
+    try { if (await 违禁检查(ctx, event)) return; } catch (e) {
+      if (ctx.logger && ctx.logger.warn) ctx.logger.warn("[xjyl] 违禁管理异常:", e);
+    }
+  }
   const ses = { event: event, 目标: t, userId: u, 昵称: uname(event) };
   if (t.scope === "group" && t.event_id) dset(ctx, P.最近消息, t.group_openid, t.event_id);
   noteNick(ctx, u, ses.昵称);
@@ -208,6 +247,13 @@ export async function plugin_onmessage(ctx, event) {
   if (!raw) return;
   const msg = PT(raw);
   if (!msg) return;
+  // 3.5.7-rc.4：入群验证 —— 待验成员发的答案（多为不带前缀的普通消息）必须在前缀闸门之前消费。
+  //   模块内部有「本群本群是否有待验会话」判断，没有则立即返回 false，不误伤普通聊天/指令。
+  if (t.scope === "group") {
+    try { if (await 验证消息检查(ctx, event, msg.replace(/^星甲[\s#：:]*/, "").trim())) return; } catch (e) {
+      if (ctx.logger && ctx.logger.warn) ctx.logger.warn("[xjyl] 入群验证消息检查异常:", e);
+    }
+  }
   // 3.3.2：群自动解析 —— 放在「星甲前缀闸门」之前：开启后无前缀的视频链接也能解析。
   //   只处理含视频平台链接的消息，普通消息/命令不受影响。
   try {
@@ -290,8 +336,16 @@ export async function plugin_onevent(ctx, event) {
   if (ty === "GROUP_MEMBER_ADD") {
     // 3.3.31：他人审批通过后也会触发成员入群事件，清掉本插件的待处理申请
     try { 清理已入群申请(ctx, event); } catch (e) { /* ignore */ }
+    // 3.5.7-rc.4：入群验证——出题（在机器人是管理员 + 验证开启时才出题）
+    try { await 验证入群(ctx, event); } catch (e) { if (ctx.logger && ctx.logger.warn) ctx.logger.warn("[xjyl] 入群验证出题异常:", e); }
     await 进出群提示(ctx, event, "add"); return;
   }
   if (ty === "GROUP_ADD_ROBOT") { await 进出群提示(ctx, event, "add"); return; }
-  if (ty === "GROUP_MEMBER_REMOVE") { await 进出群提示(ctx, event, "del"); return; }
+  if (ty === "GROUP_MEMBER_REMOVE") {
+    // 3.5.7-rc.4：退群作废旧验证会话
+    try { await 验证退群(ctx, event); } catch (e) { /* ignore */ }
+    // 3.5.7-rc.21：退群自动拉黑（本群开关开时）
+    try { 退群拉黑(ctx, S(event && event.group_openid), uid(event), "被动退群"); } catch (e) { /* ignore */ }
+    await 进出群提示(ctx, event, "del"); return;
+  }
 }

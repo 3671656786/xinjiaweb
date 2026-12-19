@@ -113,27 +113,33 @@ function serverSizes() {
   })() };
 }
 
-/* ---------------- 更新任务（复用 auto-update.js） ---------------- */
-let lastJob = null;
+/* ---------------- 更新任务（网站/插件各自独立，互不阻塞） ---------------- */
+// 按脚本路径区分 job：网站更新与插件更新可同时进行，不会互相返回"进行中"
+const jobs = new Map();
+function jobKey(script) { return script || UPDATE_SCRIPT; }
 function runUpdate(action, args, script) {
-  if (lastJob && lastJob.running) return { running: true, job: publicJob(lastJob) };
-  lastJob = { action, running: true, startedAt: new Date().toISOString(), finishedAt: null, exitCode: null, output: '' };
-  const child = spawn(process.execPath, [script || UPDATE_SCRIPT, action].concat(args || []), {
+  const key = jobKey(script);
+  const prev = jobs.get(key);
+  if (prev && prev.running) return { running: true, job: publicJob(prev) };
+  const job = { action, running: true, startedAt: new Date().toISOString(), finishedAt: null, exitCode: null, output: '' };
+  jobs.set(key, job);
+  const child = spawn(process.execPath, [key, action].concat(args || []), {
     cwd: ROOT, env: Object.assign({}, process.env), windowsHide: true
   });
   const append = (c) => {
-    lastJob.output += c.toString('utf8');
-    if (lastJob.output.length > 200000) lastJob.output = lastJob.output.slice(-100000);
+    job.output += c.toString('utf8');
+    if (job.output.length > 200000) job.output = job.output.slice(-100000);
   };
   child.stdout.on('data', append);
   child.stderr.on('data', append);
   child.on('close', (code) => {
-    lastJob.running = false;
-    lastJob.finishedAt = new Date().toISOString();
-    lastJob.exitCode = code;
+    job.running = false;
+    job.finishedAt = new Date().toISOString();
+    job.exitCode = code;
   });
-  return { running: true, job: publicJob(lastJob) };
+  return { running: true, job: publicJob(job) };
 }
+function getJob(script) { return jobs.get(jobKey(script)) || null; }
 function publicJob(j) {
   if (!j) return null;
   return { action: j.action, running: j.running, startedAt: j.startedAt, finishedAt: j.finishedAt,
@@ -186,7 +192,9 @@ router.get('/api/admin/save-by-device', isAdmin, function (req, res) {
 router.get('/api/admin/update/status', isAdmin, function (req, res) {
   let cfg = {};
   try { cfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'update-config.json'), 'utf8')); } catch (_) {}
-  res.json({ success: true, job: publicJob(lastJob), config: cfg });
+  const scope = String((req.query && req.query.scope) || '').toLowerCase();
+  const job = scope === 'plugin' ? getJob(UPDATE_PLUGIN_SCRIPT) : getJob(UPDATE_SCRIPT);
+  res.json({ success: true, job: publicJob(job), config: cfg });
 });
 router.get('/api/admin/update/check', isAdmin, function (req, res) { res.json({ success: true, ...runUpdate('check') }); });
 router.post('/api/admin/update/pull', isAdmin, function (req, res) {
@@ -238,12 +246,41 @@ router.get('/api/admin/plugin-version', isAdmin, function (req, res) {
   r.setTimeout(15000, () => r.destroy(new Error('超时')));
 });
 
-/* 在线更新体验插件（支持 rc/prerelease）：复用 lastJob 轮询机制 */
+/* 在线更新体验插件（支持 rc/prerelease）：独立 job 轮询，与网站更新互不阻塞 */
 router.post('/api/admin/plugin-update/check', isAdmin, function (req, res) {
   res.json({ success: true, ...runUpdate('check', [], UPDATE_PLUGIN_SCRIPT) });
 });
 router.post('/api/admin/plugin-update/pull', isAdmin, function (req, res) {
   res.json({ success: true, ...runUpdate('pull', [], UPDATE_PLUGIN_SCRIPT) });
+});
+
+/* 重启服务（仿 notes）：pm2 托管直接退出由 pm2 拉起；非 pm2 交 respawn.js 守护拉起 */
+let restartingAt = 0;
+function underPm2() { return process.env.pm_id !== undefined && process.env.pm_id !== ''; }
+router.post('/api/admin/restart', isAdmin, function (req, res) {
+  const now = Date.now();
+  if (now - restartingAt < 10000) {
+    return res.status(429).json({ success: false, message: '重启过于频繁，请 10 秒后再试' });
+  }
+  restartingAt = now;
+  if (underPm2()) {
+    res.json({ success: true, mode: 'pm2', message: '服务正在重启，约 3 秒后恢复' });
+    setTimeout(function () { process.exit(0); }, 500);
+    return;
+  }
+  const port = parseInt(process.env.PORT, 10) || 16328;
+  const respawn = path.join(ROOT, 'scripts', 'respawn.js');
+  try {
+    const out = fs.openSync(path.join(ROOT, 'logs', 'restart.log'), 'a');
+    const helper = spawn(process.execPath, [respawn, '--port', String(port)], {
+      cwd: ROOT, detached: true, stdio: ['ignore', out, out], env: process.env
+    });
+    helper.unref();
+    res.json({ success: true, mode: 'respawn', message: '服务正在重启，约 5 秒后恢复' });
+    setTimeout(function () { process.exit(0); }, 500);
+  } catch (e) {
+    res.status(500).json({ success: false, message: '重启失败：' + e.message });
+  }
 });
 
 module.exports = router;

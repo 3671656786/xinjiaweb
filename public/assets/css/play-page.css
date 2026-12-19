@@ -156,30 +156,27 @@
 .pp-at { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border: 0; border-radius: 10px; background: var(--c-primary-100); color: var(--c-primary-700); font: 500 12px/1.4 var(--font-sans); }
 .pp-at-btn { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .pp-at-btn:hover { background: var(--c-primary-200); }
-/* QQ 风格指令按钮：白底 + 清晰边框 + 44px 触摸目标 */
+/* QQ 风格指令按钮：蓝色内联文字（与 QQ 官方 <qqbot-cmd-input> 一致），长文本自动换行不截断 */
 .pp-cmd {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin: 3px 5px 3px 0;
-  padding: 0 12px;
-  min-height: 44px;
-  min-width: 64px;
-  max-width: 120px;
-  border: 1px solid var(--c-primary-300);
-  border-radius: 8px;
-  background: var(--c-surface);
+  display: inline;
+  margin: 0 2px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--c-primary-700);
-  font: 500 13px/1.3 var(--font-sans);
+  font: 500 14px/1.6 var(--font-sans);
   cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
   -webkit-tap-highlight-color: transparent;
-  transition: background .12s, border-color .12s;
 }
-.pp-cmd:hover { background: var(--c-primary-50); border-color: var(--c-primary-500); }
-.pp-cmd:active { background: var(--c-primary-100); transform: scale(.97); }
+.pp-cmd:hover { text-decoration: underline; }
+.pp-cmd:active { color: var(--c-primary-900); }
+/* 触控目标：保持 44px 可点区域（用 padding 撑开，不影响文字换行） */
+@media (pointer: coarse) {
+  .pp-cmd { padding: 10px 2px; }
+}
 .pp-typing { display: flex; gap: 4px; padding: 12px; }
 .pp-typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--c-primary-400); animation: pp-blink 1s infinite alternate; }
 .pp-typing i:nth-child(2) { animation-delay: .2s; }

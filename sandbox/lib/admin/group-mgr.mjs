@@ -13,7 +13,30 @@ import { isOwner } from "./../admin/admin.mjs?v=v1797591139340";
 // 自己的存档路径（不入 P 常量，避免动核心）
 const 档入群申请 = "游戏数据/群管/入群申请.json";
 const 档群管配置 = "游戏数据/群管/配置.json";
+const 档自动审核 = "游戏数据/群管/入群审核.json";   // 3.5.7-rc.16：自动审核配置（融进入群申请流程）
 const 申请保留上限 = 100;
+const 审核模式集 = ["字数", "答案"];
+const 审核不符集 = ["拒绝", "拉黑", "人工"];
+const 审核默认 = () => ({ 开: false, 模式: "字数", 不符: "拒绝", 字数: 0, 精准答案: [], 模糊答案: [], 过滤词: [], 每日上限: 0, 每日计数: {} });
+const 数x = (v, d) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
+const 夹x = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+function 词列x(v) { const a = Array.isArray(v) ? v : [], o = []; for (const w of a) { const s = S(w).trim(); if (s && o.indexOf(s) < 0) o.push(s); } return o.slice(0, 100); }
+function 规整审核(v) {
+  const d = 审核默认(); const o = v && typeof v === "object" ? v : {};
+  return {
+    开: o.开 === true || o.开 === "开",
+    模式: 审核模式集.indexOf(String(o.模式)) >= 0 ? String(o.模式) : d.模式,
+    不符: 审核不符集.indexOf(String(o.不符)) >= 0 ? String(o.不符) : d.不符,
+    字数: 夹x(数x(o.字数, 0), 0, 500),
+    精准答案: 词列x(o.精准答案), 模糊答案: 词列x(o.模糊答案), 过滤词: 词列x(o.过滤词),
+    每日上限: 夹x(数x(o.每日上限, 0), 0, 1000),
+    每日计数: o.每日计数 && typeof o.每日计数 === "object" ? o.每日计数 : {}
+  };
+}
+function 读审核(ctx, gid) { return 规整审核(dget(ctx, 档自动审核, String(gid), null)); }
+function 写审核(ctx, gid, c) { dset(ctx, 档自动审核, String(gid), 规整审核(c)); }
+function 改审核(ctx, gid, fn) { const c = 读审核(ctx, gid); fn(c); 写审核(ctx, gid, c); return c; }
+function 今天x() { try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai" }).format(new Date()); } catch (e) { return new Date().toISOString().slice(0, 10); } }
 // reply 已自动加蓝色艾特，正文里只留一个空占位（保持原来的文案拼接结构）
 const blueAt = () => "";
 
@@ -77,6 +100,23 @@ export async function 记录入群申请(ctx, event) {
   //   反复生成新编号的相同卡片，导致列表刷屏、编号虚高）。处理后申请已从列表
   //   移除，这里再拦一次双保险 —— 只要该 ID 曾记录过就不重复。
   if (申请ID && (是已处理(ctx, g, 申请ID) || 列.some((x) => S(x.群) === g && S(x.申请ID || x.flag) === 申请ID))) return;
+
+  // 3.5.7-rc.16：自动审核 —— 收到申请先按规则判定；通过/拒绝/拉黑直接调官方审批，
+  // 成功则不进待处理列表；「人工」/ 未开启 / 审批失败才落人工面板（原有流程）。
+  const 答案 = S((v.review_qa_list && v.review_qa_list[0] && v.review_qa_list[0].answer) || v.verify_message) || 留言;
+  const 判定 = 自动判定(ctx, g, 答案, 人);
+  if (判定 === "通过" || 判定 === "拒绝" || 判定 === "拉黑") {
+    const 申请 = { 群: g, 人: 人, 成员openid: 成员openid, 申请ID: 申请ID };
+    const r = await 处理申请(ctx, 申请ID, 判定 === "通过", "不符合本群审核规则", 申请, 判定 === "拉黑");
+    if (r.ok) {
+      记已处理(ctx, g, 申请ID);
+      if (ctx && ctx.logger && ctx.logger.info) ctx.logger.info("[xjyl] 自动审核：" + 判定 + " · " + 昵称 + "（" + 人 + "）");
+      return;   // 自动处理成功，不进待处理列表
+    }
+    // 审批失败（如机器人无权限）→ 落到人工列表兜底
+    if (ctx && ctx.logger && ctx.logger.warn) ctx.logger.warn("[xjyl] 自动审核审批失败，转人工：" + S(r.原因));
+  }
+
   列.unshift({
     编号: 下一个编号(ctx),
     flag: 申请ID, 申请ID: 申请ID, 成员openid: 成员openid,
@@ -130,7 +170,7 @@ export function 清理已入群申请(ctx, event) {
 /* ============================================================
  * 二、宿主 API：处理入群申请 / 禁言
  * ============================================================ */
-async function 处理申请(ctx, flag, 同意, 理由, 申请) {
+async function 处理申请(ctx, flag, 同意, 理由, 申请, 拉黑 = false) {
   if (!flag) return { ok: false, 原因: "申请已失效（无 flag）" };
   申请 = 申请 || {};
   const g = S(申请.群), 人 = S(申请.成员openid || 申请.人 || 申请.flag), jid = S(申请.申请ID || 申请.flag);
@@ -141,12 +181,50 @@ async function 处理申请(ctx, flag, 同意, 理由, 申请) {
     const body = { op: 同意 ? "approve" : "decline" };
     if (jid) body.join_request_id = jid;
     if (!同意) body.reject_reason = S(理由) || "不符合入群条件";
+    if (!同意 && 拉黑) body.add_to_member_blacklist = true;   // 3.5.7-rc.16：拒绝并拉黑
     const r = await api(ctx, path, body);
     const ok = !r || r.status !== "failed";
     return { ok: ok, 返回: r };
   } catch (e) {
     return { ok: false, 原因: (e && e.message) || String(e) };
   }
+}
+
+/* ============================================================
+ * 自动审核判定引擎（3.5.7-rc.16，源自钙妻 rqsh）——融进入群申请流程
+ * 判定顺序：未开启→黑白名单→过滤词→字数/答案匹配→每日上限。
+ * 返回 "通过" / "拒绝" / "拉黑" / "人工" / "未开启"。
+ * ============================================================ */
+function 自动判定(ctx, gid, 答案, u) {
+  const c = 读审核(ctx, gid);
+  if (!c.开) return "未开启";
+  const 不符 = c.不符;
+  // 黑白名单预留接口（第 8 功能迁移时接）；当前无名单文件则跳过
+  try {
+    const 名单 = dget(ctx, "游戏数据/群管/黑白名单.json", String(gid), null);
+    if (名单 && typeof 名单 === "object") {
+      const 白 = Array.isArray(名单.白名单) ? 名单.白名单 : [];
+      const 黑 = Array.isArray(名单.黑名单) ? 名单.黑名单 : [];
+      if (白.indexOf(u) >= 0) return "通过";
+      if (黑.indexOf(u) >= 0) return "拒绝";
+    }
+  } catch (e) {}
+  const 答 = S(答案);
+  if (c.过滤词.some((w) => w && 答.indexOf(w) >= 0)) return 不符;
+  let 通过 = false;
+  if (c.模式 === "答案") {
+    通过 = c.精准答案.some((a) => a && 答 === a) || c.模糊答案.some((a) => a && 答.indexOf(a) >= 0);
+  } else {
+    通过 = c.字数 === 0 || 答.length >= c.字数;
+  }
+  if (!通过) return 不符;
+  if (c.每日上限 > 0 && u) {
+    const 今 = 今天x(); const 表 = c.每日计数[今] || {};
+    const 已用 = 数x(表[u], 0);
+    if (已用 >= c.每日上限) return 不符;
+    改审核(ctx, gid, (x) => { const t2 = x.每日计数[今] || {}; t2[u] = 已用 + 1; x.每日计数[今] = t2; });
+  }
+  return "通过";
 }
 
 async function 调禁言(ctx, 路径, 参数) {
@@ -175,9 +253,17 @@ export async function 群管帮助(ctx, t, u) {
     "> 撤回链接 / 图片 / 视频 / 文件 / 卡片 / 聊天记录，可加禁言",
     "> " + 看("撤回系统"),
     "",
-    "**违禁系统**",
-    "> 违禁词管理（添加 / 删除 / 清空），命中自动撤回",
-    "> " + 看("违禁系统"),
+    "**违禁管理**",
+    "> 模糊 / 精准双词库，命中按配置撤回 / 禁言 / 撤回+禁言",
+    "> " + 看("违禁管理"),
+    "",
+    "**刷屏检测**",
+    "> 短/长双窗口检测，命中按配置撤回 / 禁言 / 通知",
+    "> " + 看("刷屏检测"),
+    "",
+    "**禁发管理**",
+    "> 按 9 类消息禁发，命中按配置撤回 / 禁言",
+    "> " + 看("禁发管理"),
     "",
     "**运营数据**",
     "> 群聊数、激活 / 主动 / 消息权限、验证 / 撤回 / 违禁开启数、运行时长",
@@ -185,14 +271,23 @@ export async function 群管帮助(ctx, t, u) {
     "",
     "**入群审核**",
     "> 申请入群自动记录，支持单个 / 批量同意拒绝",
-    "> " + 看("入群审核"),
+    "> " + 看("入群审核") + " · " + 看("审核", "自动审核配置"),
+    "",
+    "**进退群通知**",
+    "> 进群 / 退群提示文案可自定义（变量：群名 / 艾特 / 头像 / 时间）",
+    "> " + 看("欢迎设置", "欢迎设置"),
+    "",
+    "**黑白名单**",
+    "> 白名单免检测，黑名单发言即踢 / 退群自动拉黑",
+    "> " + 看("名单", "黑白名单"),
     "",
     "> —— 仅群主 / 管理员可操作；账号保存暂未开放。"
   ].join("\n"), {
     标题: "🛡️ 群管功能",
     行组: [
       row(btn("gq1", "基础群管", "基础群管"), btn("gq2", "入群审核", "入群审核")),
-      row(btn("gq3", "违禁系统", "违禁系统"), btn("gq4", "运营数据", "运营数据"))
+      row(btn("gq3", "违禁管理", "违禁管理"), btn("gq4", "刷屏检测", "刷屏检测")),
+      row(btn("gq5", "运营数据", "运营数据"), btn("gq6", "欢迎设置", "欢迎设置"))
     ]
   });
 }
@@ -212,7 +307,7 @@ export async function 基础群管(ctx, t, u) {
     "",
     "**禁言 / 解除禁言**",
     "> `星甲禁言 @目标 <分钟>`（可艾特目标）· `星甲解禁 @目标`",
-    "> " + 蓝字("禁言状态", "查看禁言状态") + " " + 蓝字("禁言 ", "禁言") + " " + 蓝字("解禁 ", "解禁"),
+    "> " + 蓝字("禁言状态", "查看禁言状态") + " " + 蓝字("禁言查询", "禁言查询（分页/解禁）") + " " + 蓝字("禁言 ", "禁言") + " " + 蓝字("解禁 ", "解禁"),
     "",
     "> 群管操作需机器人具备群管理员身份，失败会提示具体原因。"
   ].join("\n"), {
@@ -221,13 +316,13 @@ export async function 基础群管(ctx, t, u) {
   });
 }
 
-// 板块详情：入群验证（答题验证，账号绑定暂未开放）
+// 板块详情：入群验证（3.5.7-rc.4 起已实装，见 lib/admin/verify.mjs；本函数保留仅为旧引用兜底）
 export async function 入群验证(ctx, t, u) {
   await reply(ctx, t, [
     "## 入群验证",
     "",
     "**新成员答题验证**",
-    "> 新成员入群后需答对问题才放行 —— 该功能依赖账号绑定，暂未开放。",
+    "> 该功能已实装，发 " + 蓝字("入群验证", "星甲入群验证") + " 打开配置菜单。",
     "> " + 蓝字("进退群通知 开启", "开启进退群通知") + " 可先开着，掌握成员进出。",
     "",
     "> 当前可用的进群管理：" + 蓝字("入群审核", "星甲入群审核") + "（审批入群申请）、" + 蓝字("入群欢迎", "星甲入群欢迎") + "（进退群提示）。"
@@ -257,7 +352,8 @@ export async function 撤回系统(ctx, t, u) {
   });
 }
 
-// 板块详情：违禁系统（违禁词管理，本地存档；命中自动撤回）
+// 板块详情：违禁系统（旧版单库，3.5.7-rc.15 起 router 已桥接到 lib/admin/banned.mjs 违禁管理；
+//   本函数保留仅为兼容可能的外部直接调用，正常指令流程不再走这里）
 const 档违禁词 = "游戏数据/群管/违禁词.json";
 function 读违禁词(ctx, g) { const v = dget(ctx, 档违禁词, g, []); return Array.isArray(v) ? v.map((x) => S(x)).filter(Boolean) : []; }
 function 写违禁词(ctx, g, 列) { dset(ctx, 档违禁词, g, (列 || []).slice(0, 200)); }
@@ -315,6 +411,78 @@ export async function 运营数据(ctx, t, u) {
 
 // 入群审核 = 入群申请列表（保留原函数名兼容）
 export async function 入群审核面板(ctx, t, u) { return 入群申请列表(ctx, t, u); }
+
+/* ---------- 3.5.7-rc.16：自动审核配置（融进入群申请流程）---------- */
+// 蓝字菜单：选项一次列齐、当前项 ✓
+export function 自动审核菜单(ctx, gid) {
+  const c = 读审核(ctx, gid);
+  const 列 = (当前, 集合, 前缀) => 集合.map((x) => 蓝字(前缀 + x, (x === 当前 ? "✓" : "") + x)).join(" · ");
+  const 行 = [
+    "## 入群自动审核", "> " + (c.开 ? "🟢 运行中" : "🔴 已关闭") + " · 点蓝字直接设置", "",
+    "**▍总开关**", "> " + [["开", "开启"], ["关", "关闭"]].map(([k, 显示]) => 蓝字("审核开关" + k, (c.开 === (k === "开") ? "✓" : "") + 显示)).join(" · "), "",
+
+    "**▍判定模式**", "> " + 列(c.模式, 审核模式集, "审核模式"), "",
+    "**▍字数下限**", "> 当前：**" + c.字数 + " 字**（0=有申请就过）· " + [0, 5, 10, 20].map((n) => 蓝字("审核字数" + n, (n === c.字数 ? "✓" : "") + (n === 0 ? "不限" : n))).join(" · "), "",
+    "**▍精准答案（完全相等，" + c.精准答案.length + " 条）**", "> " + 蓝字("审核精准答案", "新增") + " · " + 蓝字("审核规则", "列表") + " · " + 蓝字("审核清精准答案", "清空"),
+    "**▍模糊答案（包含即通过，" + c.模糊答案.length + " 条）**", "> " + 蓝字("审核模糊答案", "新增") + " · " + 蓝字("审核规则", "列表") + " · " + 蓝字("审核清模糊答案", "清空"), "",
+    "**▍不符处理**", "> " + 列(c.不符, 审核不符集, "审核不符") + "（拉黑=拒绝并加黑名单，人工=发卡片等群主点）", "",
+    "**▍过滤词（命中直接按不符处理，" + c.过滤词.length + " 条）**", "> " + 蓝字("审核过滤词", "新增") + " · " + 蓝字("审核规则", "列表") + " · " + 蓝字("审核清过滤词", "清空"), "",
+    "**▍每日上限**", "> 当前：**" + (c.每日上限 === 0 ? "不限" : c.每日上限 + " 次/人") + "** · " + [0, 3, 6, 10].map((n) => 蓝字("审核每日" + n, (n === c.每日上限 ? "✓" : "") + (n === 0 ? "不限" : n))).join(" · "), "",
+    "**▍查看**", "> " + 蓝字("审核规则", "规则") + " · " + 蓝字("审核介绍", "介绍") + " · " + 蓝字("审核重置", "恢复默认")
+  ];
+  return 行.join("\n");
+}
+export async function 自动审核面板(ctx, t, u) {
+  const g = 群号(t);
+  if (!g) { await reply(ctx, t, "请在群里设置自动审核。", { 标题: "🛡️ 自动审核" }); return; }
+  await reply(ctx, t, 自动审核菜单(ctx, g), {
+    标题: "🛡️ 入群自动审核",
+    行组: [row(btn("az1", "申请列表", "入群申请列表"), btn("az2", "群管帮助", "群管帮助"))]
+  });
+}
+// 指令：由 router 的 /^审核/ 分支调用
+export async function 自动审核指令(ctx, ses, m) {
+  const t = ses.目标, ev = ses.event; const g = 群号(t);
+  if (!g || !t || t.scope !== "group") return false;
+  if (!/^审核/.test(m)) return false;
+  const 余 = m.slice(2).replace(/^[\s#：:]+/, "").trim();
+  const compact = 余.replace(/\s+/g, "");
+  const e = ev || { author: { user_openid: ses.userId }, user_openid: ses.userId };
+  const 可管 = isGm(e) || isOwner(ctx, e);
+  if (!compact || compact === "菜单" || compact === "管理") { await 自动审核面板(ctx, t, ses.userId); return true; }
+  if (compact === "规则") {
+    const c = 读审核(ctx, g);
+    const 段 = (标题, 列) => ["> **" + 标题 + "（" + 列.length + "）**", ...(列.length ? 列.slice(0, 20).map((w, i) => "> " + (i + 1) + ". " + w) : ["> （暂无）"]), ">"];
+    await reply(ctx, t, ["## 自动审核 · 当前规则", "", "> 开关：**" + (c.开 ? "开" : "关") + "** · 模式：**" + c.模式 + "** · 不符：**" + c.不符 + "**", "> 字数：**" + c.字数 + "** · 每日：**" + (c.每日上限 || "不限") + "**", "", ...段("精准答案", c.精准答案), ...段("模糊答案", c.模糊答案), ...段("过滤词", c.过滤词)].join("\n"), { 标题: "🛡️ 审核规则" });
+    return true;
+  }
+  if (compact === "介绍" || compact === "功能介绍") {
+    await reply(ctx, t, ["## 入群自动审核 · 介绍", "开启后新申请自动判定，无需人工逐条点。", "", "**顺序**：白名单→通过；黑名单→拒绝；过滤词命中→不符；字数/答案匹配→通过，否则不符；每日超限→不符。", "**不符**：拒绝（默认）/ 拉黑 / 人工（发卡片等群主点）。", "", "> 未开启或判「人工」时，申请进「入群申请列表」手动处理。机器人须是本群管理员。"].join("\n"), { 标题: "🛡️ 审核介绍" });
+    return true;
+  }
+  if (!可管) return true;
+  if (/^开关(开|关)$/.test(compact)) { const on = compact.endsWith("开"); 改审核(ctx, g, (c) => { c.开 = on; }); await 自动审核面板(ctx, t, ses.userId); return true; }
+  if (/^模式(字数|答案)$/.test(compact)) { const v = compact.slice(2); 改审核(ctx, g, (c) => { c.模式 = v; }); await 自动审核面板(ctx, t, ses.userId); return true; }
+  if (/^不符(拒绝|拉黑|人工)$/.test(compact)) { const v = compact.slice(2); 改审核(ctx, g, (c) => { c.不符 = v; }); await 自动审核面板(ctx, t, ses.userId); return true; }
+  { const z = 余.match(/^字数\s*(\d+)$/); if (z) { 改审核(ctx, g, (c) => { c.字数 = 夹x(数x(z[1], 0), 0, 500); }); await 自动审核面板(ctx, t, ses.userId); return true; } }
+  { const z = 余.match(/^每日\s*(\d+)$/); if (z) { 改审核(ctx, g, (c) => { c.每日上限 = 夹x(数x(z[1], 0), 0, 1000); }); await 自动审核面板(ctx, t, ses.userId); return true; } }
+  if (compact === "重置") { 改审核(ctx, g, (c) => Object.assign(c, 审核默认())); await 自动审核面板(ctx, t, ses.userId); return true; }
+  const 词操 = [["清精准答案", "精准答案", "clear"], ["清模糊答案", "模糊答案", "clear"], ["清过滤词", "过滤词", "clear"], ["删精准答案", "精准答案", "del"], ["删模糊答案", "模糊答案", "del"], ["删过滤词", "过滤词", "del"], ["精准答案", "精准答案", "add"], ["模糊答案", "模糊答案", "add"], ["过滤词", "过滤词", "add"]];
+  for (const [关键, 域, 动作] of 词操) {
+    if (动作 === "clear" && compact === 关键) { 改审核(ctx, g, (c) => { c[域] = []; }); await reply(ctx, t, "✓ 已清空" + 域, { 标题: "🛡️ 自动审核" }); return true; }
+    if (动作 !== "clear" && 余.startsWith(关键)) {
+      const 词 = 余.slice(关键.length).replace(/^[\s：:]+/, "").trim();
+      if (!词) { await reply(ctx, t, "✕ 内容不能为空 · 例：`星甲" + 关键 + " 内容`", { 标题: "🛡️ 自动审核" }); return true; }
+      const c = 读审核(ctx, g); const 有 = c[域].indexOf(词) >= 0;
+      if (动作 === "add" && 有) { await reply(ctx, t, "✕ " + 域 + "里已有：「" + 词 + "」", { 标题: "🛡️ 自动审核" }); return true; }
+      if (动作 === "del" && !有) { await reply(ctx, t, "✕ " + 域 + "里没有：「" + 词 + "」", { 标题: "🛡️ 自动审核" }); return true; }
+      改审核(ctx, g, (x) => { x[域] = 动作 === "add" ? [...x[域], 词] : x[域].filter((w) => w !== 词); });
+      await reply(ctx, t, "✓ 已" + (动作 === "add" ? "加入" : "删除") + 域 + "：「" + 词 + "」", { 标题: "🛡️ 自动审核" }); return true;
+    }
+  }
+  await reply(ctx, t, "✕ 没有这个设置 · 发 **星甲审核** 看菜单", { 标题: "🛡️ 自动审核" });
+  return true;
+}
 
 // 入群申请列表：正常字体 + 黑字（加粗）混用，不整段灰字
 export async function 入群申请列表(ctx, t, u) {
@@ -474,11 +642,26 @@ function 本群申请(ctx, t) {
 // 3.1.22：从消息原文里提取被 @ 的目标 openid（QQ 官方 content 里是 <@openid>）。
 //   PT() 会把这些标记剥掉，所以这里在剥离前从 event.content 单独取。
 function 取消息艾特(ev) {
-  const raw = S(ev && (ev.content || (ev.data && ev.data.content)));
   const 列 = [];
-  const re = /<@!?([A-Za-z0-9_\-]+)>/g;
+  // 3.5.7-rc.20：优先从官方 mentions[] 取真实 member_openid —— 用户艾特的是昵称
+  // （如「@明月何时有」），content 里是 <@openid> 或 <qqbot-at-user id="openid"/>，
+  // 只靠正则匹配 content 在新语法下会漏、把中文昵称当 openid 发出去报 400。
+  const 提 = (d) => {
+    if (!d || !Array.isArray(d.mentions)) return;
+    for (const x of d.mentions) {
+      const id = S((x && (x.member_openid || x.id)) || "");
+      if (id && x.is_you !== true && 列.indexOf(id) < 0) 列.push(id);   // 排除机器人自己
+    }
+  };
+  提(ev); 提(ev && ev.d); 提(ev && ev.data);
+  if (列.length) return 列;
+  // 兜底：正则匹配正文里的两种艾特语法（mentions 缺失时）
+  const raw = S(ev && (ev.content || (ev.data && ev.data.content)));
   let m;
-  while ((m = re.exec(raw))) if (列.indexOf(m[1]) < 0) 列.push(m[1]);
+  const re1 = /<@!?([A-Za-z0-9_\-]+)>/g;
+  while ((m = re1.exec(raw))) if (列.indexOf(m[1]) < 0) 列.push(m[1]);
+  const re2 = /<qqbot-at-user\s+id="([A-Za-z0-9_\-]+)"\s*\/?>/gi;
+  while ((m = re2.exec(raw))) if (列.indexOf(m[1]) < 0) 列.push(m[1]);
   return 列;
 }
 
@@ -489,10 +672,13 @@ const 禁言路径 = (g) => "/v2/groups/" + S(g) + "/restrict_chat_setting";
 
 // 东八区 RFC3339（官方要求 2026-11-21T18:50:00+08:00）
 function RFC3339(毫秒) {
-  const d = new Date(毫秒);
+  // 3.5.7-rc.20：⚠️ 必须按 UTC 算「+08:00 墙上时间」——用本地 getFullYear/getHours 在
+  // 非东八区机器（如 Ubuntu UTC）会把时间算少 8 小时，官方报「mute_expire_at无效」。
+  // 做法：把时间戳 +8 小时后一律用 getUTC* 取字段，拼出的就是东八区墙上时间，与运行机器时区无关。
+  const d = new Date(毫秒 + 8 * 3600 * 1000);
   const p2 = (n) => String(n).padStart(2, "0");
-  return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()) + "T"
-    + p2(d.getHours()) + ":" + p2(d.getMinutes()) + ":" + p2(d.getSeconds()) + "+08:00";
+  return d.getUTCFullYear() + "-" + p2(d.getUTCMonth() + 1) + "-" + p2(d.getUTCDate()) + "T"
+    + p2(d.getUTCHours()) + ":" + p2(d.getUTCMinutes()) + ":" + p2(d.getUTCSeconds()) + "+08:00";
 }
 
 // 把用户给的目标（艾特 openid / 手打 QQ 号）解析成 member_openid。
@@ -588,18 +774,57 @@ export async function 踢人成员(ctx, t, u, 参数, ev) {
   });
 }
 
-// 3.2.0：群成员列表（官方 GET /v2/groups/{group_openid}/members）—— 绑定账号后可查成员 openid
-export async function 群成员列表(ctx, t, u) {
+// 3.5.7-rc.16：群成员列表重构 —— 分页（每页10）+ openid 蓝字可点击复制 + 真实错误提示。
+// 官方 GET /v2/groups/{gid}/members 是**内邀白名单接口**（11253 无权限），一次最多 30 条、
+// 请求体传 cursor 分页。拉一次缓存到内存（5 分钟），本地切片分页，避免翻页反复打接口。
+const 成员缓存 = new Map();   // gid -> {列, 时}
+const 每页 = 10;
+// 纯蓝字（不加「星甲」前缀）：点击后输入框填入纯 openid，方便直接复制
+const 蓝字复制 = (id) => '<qqbot-cmd-input text="' + S(id) + '" show="' + S(id) + '"/>';
+export async function 群成员列表(ctx, t, u, 参数) {
   const g = 群号(t);
-  const r = await 调禁言(ctx, "/v2/groups/" + S(g) + "/members", { __method: "GET" });
-  const 列 = r.ok && r.数据 && Array.isArray(r.数据.members) ? r.数据.members : [];
-  const 行 = ["## 群成员列表", "", "共 **" + 列.length + "** 人（官方数据）：", ""];
-  for (const x of 列.slice(0, 20)) {
-    行.push("· " + S(x.username || x.nickname || "?") + "　`" + S(x.member_openid) + "`");
+  if (!g) { await reply(ctx, t, "请在群里查看群成员列表。", { 标题: "👥 群成员" }); return; }
+  const 页 = Math.max(1, 数x(参数, 1));
+  let 缓存 = 成员缓存.get(g);
+  // 首次 / 缓存过期 / 翻页超过缓存范围时重新拉官方接口
+  if (!缓存 || Date.now() - 缓存.时 > 300000 || (页 - 1) * 每页 >= 缓存.列.length) {
+    const r = await api(ctx, "/v2/groups/" + S(g) + "/members", { __method: "GET", cursor: "" });
+    // 宿主 API 失败返回 {status:'failed'} 而非抛异常，必须显式判断，不能只看有没有异常
+    if (!r || r.status === "failed" || r.ret !== undefined && r.ret !== 0) {
+      const 错 = S(r && (r.message || r.msg || r.reason)) || "接口未开放";
+      await reply(ctx, t, [
+        "## 群成员列表", "",
+        "> ✕ 拉取失败：" + 错.slice(0, 80),
+        "> 该接口（查看群成员列表）为**官方白名单能力**，需联系平台运营开通；未开通时成员 openid 无法批量拉取。",
+        "",
+        "> 替代：被 @ 的成员可让用户发 `星甲查号` 查绑定；或从官方后台 / 入群申请记录里取 openid。"
+      ].join("\n"), { 标题: "👥 群成员", 行组: [row(btn("gml0", "群管帮助", "群管帮助"))] });
+      return;
+    }
+    const 列 = Array.isArray(r.members) ? r.members : Array.isArray(r.data && r.data.members) ? r.data.members : [];
+    缓存 = { 列, 时: Date.now() };
+    成员缓存.set(g, 缓存);
   }
-  if (!列.length) 行.push("> 拉取失败或无成员，可能需要群管权限。");
-  行.push("", "> 成员 openid 可用于 `星甲禁言 <openid> <分钟>`。");
-  await reply(ctx, t, 行.join("\n"), { 标题: "👥 群成员", 行组: [row(btn("gml1", "群管帮助", "群管帮助"))] });
+  const 总 = 缓存.列.length;
+  const 总页 = Math.max(1, Math.ceil(总 / 每页));
+  const 本页 = Math.min(页, 总页);
+  const 起 = (本页 - 1) * 每页;
+  const 行 = ["## 群成员列表", "", "共 **" + 总 + "** 人 · 第 **" + 本页 + "/" + 总页 + "** 页", ""];
+  if (!总) 行.push("> 本群暂无成员数据。");
+  else for (const x of 缓存.列.slice(起, 起 + 每页)) {
+    const 名 = S(x.username || x.nickname || "?");
+    const 角色 = S(x.member_role) === "owner" ? "👑" : S(x.member_role) === "admin" ? "⭐" : x.bot === true ? "🤖" : "";
+    行.push("· " + 角色 + " **" + 名 + "**　" + 蓝字复制(S(x.member_openid)));
+  }
+  行.push("", "> 点蓝色 ID 可填入输入框复制；用于 `星甲禁言 <openid> <分钟>` / `星甲踢人 <openid>`。");
+  const 翻页 = [];
+  if (本页 > 1) 翻页.push(蓝字("群成员列表 " + (本页 - 1), "上一页"));
+  if (本页 < 总页) 翻页.push(蓝字("群成员列表 " + (本页 + 1), "下一页"));
+  if (翻页.length) 行.push("", 翻页.join(" · "));   // 翻页蓝字必须在正文里才渲染
+  await reply(ctx, t, 行.join("\n"), {
+    标题: "👥 群成员 · " + 本页 + "/" + 总页,
+    行组: [row(btn("gml1", "群管帮助", "群管帮助"))]
+  });
 }
 
 export async function 禁言状态(ctx, t, u) {

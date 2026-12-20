@@ -36,7 +36,7 @@ curl -fsSL https://raw.githubusercontent.com/3671656786/xinjiaweb/main/install.s
 
 - **真实 IP 统计**：兼容 Nginx 反代（`X-Forwarded-For` / `X-Real-IP`），独立会话库 `db/sessions.json` 持久化登录态
 - **服务器文件总大小**：实时扫描 public/.cache/sandbox/node_modules 等目录，按目录列出大小与文件数
-- **源码自动更新**：从 GitHub 拉取源码，白名单覆盖代码、黑名单保护 `.env`/`.cache`/`sandbox`/`node_modules`；支持 gh-proxy.com 代理源、检查/更新/补全/回滚（仅保留上一版本可回退）
+- **源码自动更新**：从 GitHub 拉取源码，白名单覆盖代码、黑名单保护 `.env`/`.cache`/`sandbox`/`node_modules`（`sandbox-seed` 为运行副本种子，随版本更新）；支持 gh-proxy.com 代理源、检查/更新/补全/回滚（仅保留上一版本可回退）
 - **插件版本**：拉取 `GF-plugin-xjyl` 的最新 GitHub Release 与公告
 
 ## 配置（.env）

@@ -9,8 +9,7 @@
     "middleware",
     "scripts",
     "utils",
-    "db",
-    "sandbox-seed"
+    "db"
   ],
   "codeFiles": [
     "server.js",

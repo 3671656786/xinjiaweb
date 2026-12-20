@@ -269,37 +269,7 @@ export async function play(inputText, incomingState) {
     fs.writeFileSync(bindFile, JSON.stringify({ [体验者OPENID]: { qq: '10001' } }));
 
     const sent = [];
-    const ctx = {
-      dataPath,
-      configPath: path.join(dataPath, 'config.json'),
-      pluginPath: SANDBOX_DIR,
-      pluginName: 'GF-plugin-xjyl',
-      adapterName: 'qq-official',
-      logger: {
-        log() {}, debug() {}, info() {}, warn() {}, error() {}
-      },
-      actions: {
-        call: async (p, params) => {
-          sent.push({ p, params });
-          return { id: 'SIM' + (sent.length + 1), timestamp: Date.now() };
-        }
-      },
-      // mock router：记录插件注册的路由（含管理控制台入口 /gfmk/admin），使入口探测可用
-      router: {
-        _routes: [],
-        get(p) { this._routes.push({ method: 'GET', path: String(p) }); },
-        post(p) { this._routes.push({ method: 'POST', path: String(p) }); },
-        put(p) { this._routes.push({ method: 'PUT', path: String(p) }); },
-        delete(p) { this._routes.push({ method: 'DELETE', path: String(p) }); },
-        page(p) { this._routes.push({ method: 'PAGE', path: String(p) }); }
-      },
-      NapCatConfig: { text: () => ({}), number: () => ({}), boolean: () => ({}), array: () => [] },
-      pluginManager: {},
-      frameworkEnv: {
-        frameworkId: 'kakake', frameworkVersion: '0.6.8', protocol: 'qq_official',
-        projectRoot: process.cwd(), adminHost: '127.0.0.1', adminPort: 8787, ob11Mode: 'http'
-      }
-    };
+    const ctx = makeCtx(dataPath, sent);
 
     const event = {
       t: 'GROUP_AT_MESSAGE_CREATE',
@@ -311,27 +281,113 @@ export async function play(inputText, incomingState) {
     };
 
     await pluginMod.plugin_onmessage(ctx, event);
-
-    let reply = '';
-    for (let i = sent.length - 1; i >= 0; i--) {
-      const p = sent[i] && sent[i].params;
-      if (!p) continue;
-      if (p.markdown && typeof p.markdown.content === 'string') { reply = p.markdown.content; break; }
-      if (typeof p.content === 'string') { reply = p.content; break; }
-    }
-    if (!reply) reply = '这条指令暂时没有返回内容，可以试试「星甲菜单」。';
-    // 在线体验环境不渲染图片：过滤「图片功能未开启 / sharp 依赖 / 去控制台开启」等误导提示
-    reply = String(reply).split(/\r?\n/).filter(function (line) {
-      return !/(图片功能未开启|无法发送图片|sharp\s*依赖|前往插件控制台开启图片|图片渲染.*不可用)/i.test(line);
-    }).join('\n').replace(/\n{3,}/g, '\n\n');
-
-    const state = snapshotState(dataPath);
-    const bytes = Buffer.byteLength(JSON.stringify(state), 'utf8');
-    if (bytes > MAX_STATE_BYTES) {
-      return { reply: '体验数据已超出浏览器缓存上限，请重置体验会话。', state: {}, version, overflow: true };
-    }
-    return { reply, state, version };
+    return collectResult(sent, dataPath);
   } finally {
     try { fs.rmSync(base, { recursive: true, force: true }); } catch (_) { /* 忽略 */ }
   }
+}
+
+// 模拟点击 QQ 键盘按钮（回调型 type=1）：构造 INTERACTION_CREATE 事件交给插件 plugin_onevent
+export async function playAction(buttonData, buttonId, incomingState) {
+  if (!pluginMod) throw new Error('沙箱未初始化');
+  incomingState = sanitizeState(incomingState);
+  const data = String(buttonData || '').slice(0, 200);
+  const id = String(buttonId || '').slice(0, 64);
+  if (!data && !id) return { reply: '按钮参数无效', state: incomingState || {}, version };
+  if (!pluginMod.plugin_onevent) return { reply: '该按钮当前不可用', state: incomingState || {}, version };
+
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'xjyl-play-'));
+  const dataPath = path.join(base, 'GF-plugin-xjyl');
+
+  try {
+    fs.mkdirSync(dataPath, { recursive: true });
+    restoreState(dataPath, incomingState);
+    const bindFile = path.join(dataPath, 'tc', '游戏数据', '群管', '绑定反查.json');
+    fs.mkdirSync(path.dirname(bindFile), { recursive: true });
+    fs.writeFileSync(bindFile, JSON.stringify({ [体验者OPENID]: { qq: '10001' } }));
+
+    const sent = [];
+    const ctx = makeCtx(dataPath, sent);
+    const iid = 'SIMI' + Date.now() + Math.random().toString(36).slice(2, 6);
+    const event = {
+      t: 'INTERACTION_CREATE',
+      id: iid,
+      group_openid: 体验群,
+      timestamp: Math.floor(Date.now() / 1000),
+      data: {
+        chat_type: 1,
+        scene: 'group',
+        group_openid: 体验群,
+        resolved: { button_data: data, button_id: id, user_openid: 体验者OPENID, member_openid: 体验者OPENID }
+      },
+      author: { user_openid: 体验者OPENID, member_openid: 体验者OPENID, username: '体验用户' }
+    };
+
+    await pluginMod.plugin_onevent(ctx, event);
+    return collectResult(sent, dataPath);
+  } finally {
+    try { fs.rmSync(base, { recursive: true, force: true }); } catch (_) { /* 忽略 */ }
+  }
+}
+
+function makeCtx(dataPath, sent) {
+  return {
+    dataPath,
+    configPath: path.join(dataPath, 'config.json'),
+    pluginPath: SANDBOX_DIR,
+    pluginName: 'GF-plugin-xjyl',
+    adapterName: 'qq-official',
+    logger: { log() {}, debug() {}, info() {}, warn() {}, error() {} },
+    actions: {
+      call: async (p, params) => {
+        sent.push({ p, params });
+        return { id: 'SIM' + (sent.length + 1), timestamp: Date.now() };
+      }
+    },
+    // mock router：记录插件注册的路由（含管理控制台入口 /gfmk/admin），使入口探测可用
+    router: {
+      _routes: [],
+      get(p) { this._routes.push({ method: 'GET', path: String(p) }); },
+      post(p) { this._routes.push({ method: 'POST', path: String(p) }); },
+      put(p) { this._routes.push({ method: 'PUT', path: String(p) }); },
+      delete(p) { this._routes.push({ method: 'DELETE', path: String(p) }); },
+      page(p) { this._routes.push({ method: 'PAGE', path: String(p) }); }
+    },
+    NapCatConfig: { text: () => ({}), number: () => ({}), boolean: () => ({}), array: () => [] },
+    pluginManager: {},
+    frameworkEnv: {
+      frameworkId: 'kakake', frameworkVersion: '0.6.8', protocol: 'qq_official',
+      projectRoot: process.cwd(), adminHost: '127.0.0.1', adminPort: 8787, ob11Mode: 'http'
+    }
+  };
+}
+
+// 从 send 记录里取最后一条有正文的消息，同时带回它附带的 keyboard（QQ 底部按钮）
+function collectResult(sent, dataPath) {
+  let reply = '';
+  let keyboard = null;
+  for (let i = sent.length - 1; i >= 0; i--) {
+    const p = sent[i] && sent[i].params;
+    if (!p) continue;
+    if (p.markdown && typeof p.markdown.content === 'string' && p.markdown.content) {
+      reply = p.markdown.content; keyboard = p.keyboard || null; break;
+    }
+    if (typeof p.content === 'string' && p.content) {
+      reply = p.content; keyboard = p.keyboard || null; break;
+    }
+  }
+  if (!reply) reply = '这条指令暂时没有返回内容，可以试试「星甲菜单」。';
+  // 在线体验环境不渲染图片：过滤「图片功能未开启 / sharp 依赖 / 去控制台开启」等误导提示
+  reply = String(reply).split(/\r?\n/).filter(function (line) {
+    return !/(图片功能未开启|无法发送图片|sharp\s*依赖|前往插件控制台开启图片|图片渲染.*不可用)/i.test(line);
+  }).join('\n').replace(/\n{3,}/g, '\n\n');
+
+  const state = snapshotState(dataPath);
+  const bytes = Buffer.byteLength(JSON.stringify(state), 'utf8');
+  if (bytes > MAX_STATE_BYTES) {
+    return { reply: '体验数据已超出浏览器缓存上限，请重置体验会话。', state: {}, version, overflow: true };
+  }
+  const out = { reply, state, version };
+  if (keyboard) out.keyboard = keyboard;
+  return out;
 }

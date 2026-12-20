@@ -1,3 +1,13 @@
+## v1.2.3
+- QQ按钮keyboard/实时拉插件/拉取源选择
+
+## v1.2.3
+- 修复体验页底部按钮不显示（长期 bug）：QQ 的「副本/BOSS/农场…」按钮来自消息 keyboard 字段，沙箱之前只取正文丢弃了 keyboard。现 sandbox-engine 一并返回 keyboard，体验页在消息底部渲染成带边框按钮（5行×5列，同 QQ）。
+- 新增 /api/play/action：回调型按钮（type=1，如「一键更新/签到」）模拟 INTERACTION_CREATE 交插件处理；指令型按钮（type=2）点击填入输入框。按钮随消息保存，刷新后仍在。
+- 指令按钮恢复 QQ 带边框样式（自适应宽度、长文本换行不截断）；底部「回复/复制」换行到消息下方（此前被 flex 排到右侧）。
+- 仓库不再包含插件本体：移除 sandbox-seed；sandbox 缺失时 install.sh / server.js 实时拉取 https://github.com/3671656786/GF-plugin-xjyl 最新代码。
+- install.sh 拉取源可选：先自动测延迟（GitHub API / gh-proxy.com / SSH），可选 1) GitHub API 直连 2) gh-proxy.com 代理加速 3) SSH 克隆（本地推荐）；未选择时自动选最快；代码与插件同源。
+
 ## v1.2.2
 - 修复sandbox冲突与存档路径/过期倒计时
 

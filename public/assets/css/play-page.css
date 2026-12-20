@@ -118,7 +118,7 @@
   flex-direction: column;
   gap: 12px;
 }
-.pp-msg { display: flex; align-items: flex-start; gap: 8px; max-width: 100%; }
+.pp-msg { display: flex; align-items: flex-start; gap: 8px; max-width: 100%; flex-wrap: wrap; }
 .pp-msg--me { flex-direction: row-reverse; }
 .pp-avatar {
   flex: 0 0 auto;
@@ -156,26 +156,32 @@
 .pp-at { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border: 0; border-radius: 10px; background: var(--c-primary-100); color: var(--c-primary-700); font: 500 12px/1.4 var(--font-sans); }
 .pp-at-btn { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .pp-at-btn:hover { background: var(--c-primary-200); }
-/* QQ 风格指令按钮：蓝色内联文字（与 QQ 官方 <qqbot-cmd-input> 一致），长文本自动换行不截断 */
+/* QQ 风格指令按钮：带边框按钮（同 QQ 客户端 <qqbot-cmd-input> 样式），自适应宽度不截断 */
 .pp-cmd {
-  display: inline;
-  margin: 0 2px;
-  padding: 0;
-  border: 0;
-  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 4px 6px 4px 0;
+  padding: 4px 12px;
+  min-height: 32px;
+  border: 1px solid var(--c-primary-300);
+  border-radius: 6px;
+  background: var(--c-surface);
   color: var(--c-primary-700);
-  font: 500 14px/1.6 var(--font-sans);
+  font: 600 13px/1.4 var(--font-sans);
   cursor: pointer;
   white-space: normal;
   overflow-wrap: anywhere;
   word-break: break-word;
+  max-width: 100%;
+  text-align: left;
   -webkit-tap-highlight-color: transparent;
+  transition: background .12s, border-color .12s;
 }
-.pp-cmd:hover { text-decoration: underline; }
-.pp-cmd:active { color: var(--c-primary-900); }
-/* 触控目标：保持 44px 可点区域（用 padding 撑开，不影响文字换行） */
+.pp-cmd:hover { background: var(--c-primary-50); border-color: var(--c-primary-500); }
+.pp-cmd:active { background: var(--c-primary-100); }
 @media (pointer: coarse) {
-  .pp-cmd { padding: 10px 2px; }
+  .pp-cmd { min-height: 44px; }
 }
 .pp-typing { display: flex; gap: 4px; padding: 12px; }
 .pp-typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--c-primary-400); animation: pp-blink 1s infinite alternate; }
@@ -439,7 +445,7 @@
 @media (min-width: 768px) { .pp-usage-detail { font-size: 12px; } }
 
 /* QQ 专属：bot 消息底部操作栏（回复/复制），仿 QQ 客户端链接样式 */
-.pp-msg-actions { display: flex; gap: 12px; margin: 2px 0 0 46px; align-items: center; }
+.pp-msg-actions { flex: 0 0 100%; display: flex; gap: 12px; margin: 2px 0 0 46px; align-items: center; }
 .pp-msg-act { display: inline-flex; align-items: center; gap: 3px; min-height: 26px; padding: 2px 4px; border: 0; background: transparent; color: var(--c-ink-500); font: 400 11px/1.4 var(--font-sans); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .pp-msg-act:hover, .pp-msg-act:focus-visible { color: var(--c-primary-700); }
 .pp-msg-act-sep { color: var(--c-line-strong); font-size: 11px; }
@@ -458,3 +464,13 @@
 .pp-load-older { list-style: none; text-align: center; padding: 8px 0; }
 .pp-load-older-btn { min-height: 32px; padding: 4px 12px; border: 1px solid var(--c-line-strong); border-radius: 999px; background: var(--c-surface); color: var(--c-primary-700); font: 500 12px/1.4 var(--font-sans); cursor: pointer; }
 .pp-load-older-btn:hover { background: var(--c-primary-50); }
+
+/* QQ 键盘按钮（消息底部，来自插件 keyboard 字段，非正文内联） */
+.pp-kb { flex: 0 0 100%; display: flex; flex-direction: column; gap: 6px; margin: 4px 0 2px 46px; }
+.pp-kb-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.pp-kb-btn { min-height: 32px; padding: 4px 12px; border: 1px solid var(--c-line-strong); border-radius: 6px; background: var(--c-surface); color: var(--c-ink-800); font: 600 13px/1.4 var(--font-sans); cursor: pointer; white-space: normal; overflow-wrap: anywhere; max-width: 100%; text-align: left; -webkit-tap-highlight-color: transparent; }
+.pp-kb-btn.is-primary { border-color: var(--c-primary-300); color: var(--c-primary-700); }
+.pp-kb-btn:hover { background: var(--c-primary-50); }
+.pp-kb-btn:active { background: var(--c-primary-100); }
+@media (pointer: coarse) { .pp-kb-btn { min-height: 44px; } }
+@media (max-width: 480px) { .pp-kb { margin-left: 40px; } }

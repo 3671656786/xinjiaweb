@@ -174,7 +174,7 @@ HTTPS 二选一：frps 配置 `vhostHTTPSPort = 443` 并为域名放证书；或
 
 ## 4.5 在线体验沙箱与公告
 
-- 沙箱插件副本在 `sandbox/`（运行时目录，不随 git 跟踪，已 gitignore），随仓库的种子在 `sandbox-seed/`；首次启动或 sandbox 缺失时服务会自动从 `sandbox-seed/` 初始化。
+- 沙箱插件副本在 `sandbox/`（运行时目录，不随 git 跟踪，已 gitignore）；仓库不再包含插件本体，首次启动或 sandbox 缺失时 install.sh/server.js 会实时拉取 `https://github.com/3671656786/GF-plugin-xjyl` 最新代码。
 - 更新副本：可用管理面板「更新体验插件（含 rc）」（`scripts/update-plugin.js`），或手动从 `plugins/GF-plugin-xjyl/` 复制 `index.mjs` / `package.json` / `plugin.json` / `lib/` / `data/`（不要复制玩家数据）。
 - 更新副本后重启服务，页面「在线体验」区会显示新版本号；历史公告从 `sandbox/lib/content/changelog/` 读取。
 - 体验用户固定为插件出厂最高权限 openid，拥有最高权限；「在线更新 / 令牌 / 重载 / 诊断修复」类指令已被服务端拦截。

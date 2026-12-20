@@ -277,11 +277,55 @@
   /* ---------- 消息渲染 ---------- */
   var ICON_USER = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="3"/><path d="M6.5 18.5c1-2.6 3-3.8 5.5-3.8s4.5 1.2 5.5 3.8"/></svg>';
   var ICON_BOT = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 18 6v4.6c0 3.6-2.5 6.1-6 7.9-3.5-1.8-6-4.3-6-7.9V6l6-3Z"/><path d="m12 8.2.9 2.5 2.5.9-2.5.9-.9 2.5-.9-2.5-2.5-.9 2.5-.9.9-2.5Z"/></svg>';
-  function push(role, text, noStore) {
+  // QQ 键盘按钮（keyboard）→ 精简结构 [[{l:文本,d:数据,t:类型,i:id,s:样式}]]
+  function normKb(keyboard) {
+    var rows = keyboard && keyboard.content && keyboard.content.rows;
+    if (!Array.isArray(rows)) return null;
+    var out = [];
+    rows.forEach(function (r) {
+      if (!r || !Array.isArray(r.buttons)) return;
+      var btns = [];
+      r.buttons.forEach(function (b) {
+        if (!b) return;
+        var rd = b.render_data || {};
+        var ac = b.action || {};
+        var label = String(rd.label || '');
+        if (!label) return;
+        btns.push({ l: label, d: String(ac.data || ''), t: Number(ac.type) === 1 ? 1 : 2, i: String(b.id || ''), s: Number(rd.style) || 0 });
+      });
+      if (btns.length) out.push(btns);
+    });
+    return out.length ? out : null;
+  }
+
+  function buildKbEl(rows) {
+    var wrap = document.createElement('div');
+    wrap.className = 'pp-kb';
+    rows.forEach(function (row) {
+      var rowEl = document.createElement('div');
+      rowEl.className = 'pp-kb-row';
+      row.forEach(function (b) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pp-kb-btn' + (b.t === 1 || b.s === 1 ? ' is-primary' : '');
+        btn.textContent = b.l;
+        btn.setAttribute('data-kb-d', b.d || '');
+        btn.setAttribute('data-kb-t', String(b.t || 2));
+        btn.setAttribute('data-kb-i', b.i || '');
+        rowEl.appendChild(btn);
+      });
+      wrap.appendChild(rowEl);
+    });
+    return wrap;
+  }
+
+  function push(role, text, noStore, kb) {
     var s = current();
     if (s && !noStore) {
       if (!s.messages) s.messages = [];
-      s.messages.push({ role: role, text: text });
+      var msg = { role: role, text: text };
+      if (kb) { var kbn = Array.isArray(kb) ? kb : normKb(kb); if (kbn) msg.kb = kbn; }
+      s.messages.push(msg);
       if (s.messages.length > 400) s.messages = s.messages.slice(-400); // 控制体积
       persistSessions();
       syncChatToCloud();
@@ -302,6 +346,8 @@
     li.appendChild(bubble);
     // QQ 专属：bot 消息下方的操作栏（复制 / 回复 / 赞），QQ 客户端自带、插件回复里没有，这里适配
     if (role === 'bot') {
+      var kbRows = kb ? (Array.isArray(kb) ? kb : normKb(kb)) : null;
+      if (kbRows && kbRows.length) li.appendChild(buildKbEl(kbRows));
       var bar = document.createElement('div');
       bar.className = 'pp-msg-actions';
       // QQ 客户端对 bot 消息自动附加「回复 / 复制」，这里按同样的位置与文案适配
@@ -417,7 +463,7 @@
       return;
     }
     shownCount = Math.min(PAGE_SIZE, msgs.length);
-    msgs.slice(-shownCount).forEach(function (m) { push(m.role, m.text, true); });
+    msgs.slice(-shownCount).forEach(function (m) { push(m.role, m.text, true, m.kb); });
     if (msgs.length > shownCount) addLoadOlderBtn(msgs.length - shownCount);
     log.scrollTop = log.scrollHeight;
   }
@@ -442,6 +488,7 @@
         if (m.role === 'bot') b.innerHTML = renderReply(m.text);
         else b.textContent = m.text;
         li2.appendChild(b);
+        if (m.role === 'bot' && m.kb && m.kb.length) li2.appendChild(buildKbEl(m.kb));
         frag.appendChild(li2);
       });
       li.parentNode.insertBefore(frag, li);
@@ -622,7 +669,7 @@
         if (data && data.state) writeState(data.state);
         if (data && data.version) setPlayVersion(data.version);
         if (data && data.blocked) push('sys', data.reply || '体验受限');
-        else push('bot', data && data.reply ? data.reply : '暂时没有返回内容。');
+        else push('bot', data && data.reply ? data.reply : '暂时没有返回内容。', false, data && data.keyboard);
         announce('已收到星甲回复：' + firstLine(data && data.reply ? data.reply : '', 30));
         refreshUsage();
       })
@@ -659,12 +706,55 @@
       }
       return;
     }
+    var kbBtn = e.target && e.target.closest ? e.target.closest('.pp-kb-btn') : null;
+    if (kbBtn) {
+      if (busy) return;
+      var kt = Number(kbBtn.getAttribute('data-kb-t') || 2);
+      var kd = kbBtn.getAttribute('data-kb-d') || '';
+      var ki = kbBtn.getAttribute('data-kb-i') || '';
+      if (kt === 2) {
+        input.value = kd;
+        input.focus();
+        announce('已填入指令：' + firstLine(kd, 20));
+      } else {
+        sendAction(kd, ki);
+      }
+      return;
+    }
     var btn = e.target && e.target.closest ? e.target.closest('.pp-cmd') : null;
     if (!btn || busy) return;
     input.value = btn.getAttribute('data-cmd') || '';
     input.focus();
     announce('已填入指令：' + firstLine(input.value, 20));
   });
+
+  // QQ 回调按钮（type=1）：走 INTERACTION_CREATE 模拟，结果作为新消息
+  function sendAction(data, id) {
+    if (busy) return;
+    busy = true; sendBtn.disabled = true; sendBtn.textContent = '处理中';
+    var state = readState();
+    var typing = showTyping();
+    fetch('/api/play/action', {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: safeStringify({ data: data, id: id, state: state, deviceId: deviceId, autoSync: readAutoSync() })
+    })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('bad')); })
+      .then(function (d) {
+        if (typing.parentNode) typing.parentNode.removeChild(typing);
+        if (d && d.state) writeState(d.state);
+        if (d && d.version) setPlayVersion(d.version);
+        push('bot', d && d.reply ? d.reply : '没有返回内容。', false, d && d.keyboard);
+        refreshUsage();
+      })
+      .catch(function () {
+        if (typing.parentNode) typing.parentNode.removeChild(typing);
+        push('sys', '按钮操作失败，请稍后再试。');
+      })
+      .then(function () {
+        busy = false; sendBtn.disabled = false; sendBtn.textContent = '发送';
+      });
+  }
 
   /* ---------- 存档按钮 ---------- */
   document.getElementById('pp-download').addEventListener('click', function () {

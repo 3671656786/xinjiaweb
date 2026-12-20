@@ -374,16 +374,28 @@ import(pathToFileURL(path.join(__dirname, 'save-crypto.mjs')).href)
   .catch(function () { logEvent('savecrypto_unavailable'); });
 const PLUGIN_SOURCE = path.join(__dirname, '..', '..', 'plugins', 'GF-plugin-xjyl');
 const SANDBOX_DIR = path.join(__dirname, 'sandbox');
-const SANDBOX_SEED = path.join(__dirname, 'sandbox-seed');
-// sandbox 是运行时目录（会被"更新体验插件"修改），不随 git 跟踪；
-// 若不存在/为空，首次启动从随仓库的 sandbox-seed 初始化一份
-try {
-  if (!fs.existsSync(path.join(SANDBOX_DIR, 'index.mjs')) && fs.existsSync(SANDBOX_SEED)) {
-    fs.mkdirSync(SANDBOX_DIR, { recursive: true });
-    fs.cpSync(SANDBOX_SEED, SANDBOX_DIR, { recursive: true });
-    logEvent('sandbox_seeded');
+// 仓库不再包含插件本体：sandbox 缺失时实时拉取最新插件仓库（直连失败回退 gh-proxy）
+const PLUGIN_REPO = 'https://github.com/3671656786/GF-plugin-xjyl.git';
+const PLUGIN_REPO_PROXY = 'https://gh-proxy.com/https://github.com/3671656786/GF-plugin-xjyl.git';
+function ensureSandbox() {
+  if (fs.existsSync(path.join(SANDBOX_DIR, 'index.mjs'))) return true;
+  const { spawnSync } = require('child_process');
+  const targets = [{ url: PLUGIN_REPO, timeout: 20000 }, { url: PLUGIN_REPO_PROXY, timeout: 90000 }];
+  for (const t of targets) {
+    try {
+      try { fs.rmSync(SANDBOX_DIR, { recursive: true, force: true }); } catch (_) {}
+      const r = spawnSync('git', ['clone', '--depth', '1', t.url, SANDBOX_DIR], {
+        timeout: t.timeout, windowsHide: true, encoding: 'utf8'
+      });
+      if (r && r.status === 0 && fs.existsSync(path.join(SANDBOX_DIR, 'index.mjs'))) {
+        logEvent('sandbox_pulled');
+        return true;
+      }
+    } catch (_) {}
   }
-} catch (_) { /* 初始化失败不阻塞启动，沙箱会自行报不可用 */ }
+  return false;
+}
+try { ensureSandbox(); } catch (_) { /* 拉取失败不阻塞启动，沙箱会自行报不可用 */ }
 
 // 每 1 分钟检查源插件是否有新版本，有则自动同步副本并热重载
 async function autoUpdateSandbox() {
@@ -442,6 +454,16 @@ function enqueuePlay(text, state) {
   playQueue = job.catch(function () {});
   return job;
 }
+// QQ 键盘回调按钮（type=1）：走插件的交互事件；无 playAction 时回退为按指令处理
+function enqueuePlayAction(data, id, state) {
+  const job = playQueue.then(function () {
+    if (!sandbox) return { reply: '在线体验暂不可用，请稍后再试。', state: state || {}, version: 'unknown' };
+    if (typeof sandbox.playAction === 'function') return sandbox.playAction(data, id, state);
+    return sandbox.play(String(data || ''), state);
+  });
+  playQueue = job.catch(function () {});
+  return job;
+}
 
 app.get('/api/play/info', function (req, res) {
   if (!sandbox) {
@@ -466,6 +488,32 @@ app.post('/api/play', express.json({ limit: '2mb' }), async function (req, res) 
     logEvent('play_command');
     // 聊天 = 互动（续期）；手动上传且未开启同步时不覆盖服务器存档
     if (saveStore && deviceId && !result.blocked && result.state) {
+      saveStore.saveState(deviceId, result.state, { interactive: true, hasChat: true, autoSync });
+    }
+    res.type('json').send(JSON.stringify(result));
+  } catch (_) {
+    logEvent('play_error', clientIp(req));
+    res.status(500).type('json').send(JSON.stringify({ error: '体验服务暂时不可用' }));
+  }
+});
+
+// QQ 键盘回调按钮点击（type=1）：模拟 INTERACTION_CREATE 交插件处理
+app.post('/api/play/action', express.json({ limit: '2mb' }), async function (req, res) {
+  if (!sandbox) {
+    return res.status(503).type('json').send(JSON.stringify({ error: '在线体验暂不可用' }));
+  }
+  if (sandbox.isUpdating()) {
+    return res.status(503).type('json').send(JSON.stringify({ updating: true, reply: '插件正在更新中，请稍后再试。' }));
+  }
+  const data = req.body && typeof req.body.data === 'string' ? req.body.data : '';
+  const id = req.body && typeof req.body.id === 'string' ? req.body.id : '';
+  const state = req.body && req.body.state && typeof req.body.state === 'object' ? req.body.state : {};
+  const deviceId = req.body && typeof req.body.deviceId === 'string' ? req.body.deviceId : '';
+  const autoSync = req.body && req.body.autoSync !== false;
+  try {
+    const result = await enqueuePlayAction(data, id, state);
+    logEvent('play_action');
+    if (saveStore && deviceId && result.state) {
       saveStore.saveState(deviceId, result.state, { interactive: true, hasChat: true, autoSync });
     }
     res.type('json').send(JSON.stringify(result));

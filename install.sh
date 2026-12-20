@@ -6,12 +6,11 @@
 # 功能：克隆源码 → 生成 .env → 自动安装依赖 → 启动 → 保留已有数据
 set -euo pipefail
 
-REPO="https://github.com/3671656786/xinjiaweb.git"
-PROXY="https://gh-proxy.com/"
+REPO_HTTPS="https://github.com/3671656786/xinjiaweb.git"
+PLUGIN_HTTPS="https://github.com/3671656786/GF-plugin-xjyl.git"
+PROXY_PREFIX="https://gh-proxy.com/"
 DIR="${1:-/opt/xinjiaweb}"
 BRANCH="main"
-USE_PROXY=0
-[ "${XJYL_USE_PROXY:-0}" = "1" ] && USE_PROXY=1
 
 log() { echo "[xjyl] $*"; }
 fail() { echo "[xjyl] 错误: $*" >&2; exit 1; }
@@ -19,18 +18,58 @@ need() { command -v "$1" >/dev/null 2>&1; }
 
 log "目标目录: $DIR"
 
+# 0. 拉取源：先测延迟，再让用户选（代码 + 插件同一来源）
+probe_ms() {
+  local out code t
+  out=$(curl -s -o /dev/null -w '%{http_code} %{time_total}' --connect-timeout 5 --max-time 8 "$1" 2>/dev/null || true)
+  code=$(echo "$out" | awk '{print $1}')
+  t=$(echo "$out" | awk '{print $2}')
+  if [ -z "$code" ] || [ "$code" = "000" ] || [ -z "$t" ]; then echo -1; return; fi
+  awk -v t="$t" 'BEGIN{printf "%d", t*1000}'
+}
+MS_API=$(probe_ms "https://api.github.com")
+MS_PROXY=$(probe_ms "https://gh-proxy.com/")
+log "延迟检测: GitHub API ${MS_API} ms | gh-proxy.com 代理 ${MS_PROXY} ms"
+
+PULL_MODE="${XJYL_PULL_MODE:-}"
+[ "${XJYL_USE_PROXY:-0}" = "1" ] && PULL_MODE=2
+if [ -z "$PULL_MODE" ] && [ -r /dev/tty ] && [ -t 1 ]; then
+  echo "  请选择拉取方式（代码 + 插件）："
+  echo "    1) GitHub API / 直连拉取   延迟 ${MS_API} ms"
+  echo "    2) gh-proxy.com 代理加速   延迟 ${MS_PROXY} ms（大陆推荐）"
+  echo "    3) SSH 克隆                本地电脑推荐（需已配 SSH key）"
+  read -r -p "  选择 [1/2/3，回车自动选最快]: " PULL_MODE < /dev/tty || PULL_MODE=""
+fi
+if [ -z "$PULL_MODE" ]; then
+  # 自动：谁延迟低选谁（-1 表示失败）
+  if [ "$MS_API" = "-1" ]; then PULL_MODE=2
+  elif [ "$MS_PROXY" = "-1" ]; then PULL_MODE=1
+  elif [ "$MS_API" -le "$MS_PROXY" ]; then PULL_MODE=1
+  else PULL_MODE=2
+  fi
+  log "未选择，自动采用最快源: $PULL_MODE"
+fi
+case "$PULL_MODE" in
+  1) CODE_URL="$REPO_HTTPS";   PLUGIN_URL="$PLUGIN_HTTPS";   MODE_NAME="GitHub API 直连" ;;
+  3) CODE_URL="git@github.com:3671656786/xinjiaweb.git"; PLUGIN_URL="git@github.com:3671656786/GF-plugin-xjyl.git"; MODE_NAME="SSH" ;;
+  *) PULL_MODE=2; CODE_URL="${PROXY_PREFIX}${REPO_HTTPS#https://}"; PLUGIN_URL="${PROXY_PREFIX}${PLUGIN_HTTPS#https://}"; MODE_NAME="gh-proxy.com 代理" ;;
+esac
+log "拉取方式: $MODE_NAME"
+
 # 1. 克隆或更新源码（保留已有 .env/.cache/sandbox/node_modules）
 if [ -d "$DIR/.git" ]; then
   log "检测到已有仓库，执行 git pull（仅源码）"
-  # 旧仓库迁移：sandbox 曾随 git 跟踪，但线上「更新体验插件」会修改它导致 pull 冲突。
-  # 新版改为 sandbox-seed（种子随仓库）+ sandbox/（运行时目录，已 gitignore）。
-  # 这里先清掉旧 sandbox 的本地改动，pull 成功后再从种子重建运行副本。
+  # sandbox 不随仓库跟踪（gitignore），缺失时下面会实时拉取最新插件。
+  # 这里先清掉旧 sandbox 的本地改动，pull 成功后再重建运行副本。
   if [ -n "$(git -C "$DIR" ls-files sandbox 2>/dev/null | head -1)" ]; then
-    log "清理旧版 sandbox 本地改动（运行时副本，稍后从 sandbox-seed 重建）"
+    log "清理旧版 sandbox 本地改动（运行时副本，稍后重新拉取插件）"
     git -C "$DIR" checkout -- sandbox/ 2>/dev/null || true
     git -C "$DIR" clean -fd sandbox/ 2>/dev/null || true
   fi
-  git -C "$DIR" pull --ff-only || log "pull 失败，保留现有代码继续"
+  if ! git -C "$DIR" pull --ff-only "$CODE_URL" "$BRANCH"; then
+    log "pull 失败，尝试其他源"
+    git -C "$DIR" pull --ff-only "$REPO_HTTPS" "$BRANCH" 2>/dev/null       || git -C "$DIR" pull --ff-only "${PROXY_PREFIX}${REPO_HTTPS#https://}" "$BRANCH" 2>/dev/null       || log "pull 失败，保留现有代码继续"
+  fi
 else
   # 目录存在但非空（如上次失败残留）→ 改名让位，不删除
   if [ -e "$DIR" ] && [ -n "$(ls -A "$DIR" 2>/dev/null)" ]; then
@@ -38,22 +77,26 @@ else
     mv "$DIR" "$OLD"
     log "原目录非空，已改名为 $OLD（未删除）"
   fi
-  URL="$REPO"
-  if [ "$USE_PROXY" = "1" ]; then URL="${PROXY}${REPO#https://}"; fi
-  log "克隆源码: $URL"
-  if ! git clone --depth 1 --branch "$BRANCH" "$URL" "$DIR" 2>/dev/null; then
-    log "克隆失败，尝试直连源 / gh-proxy 源"
-    if ! git clone --depth 1 --branch "$BRANCH" "$REPO" "$DIR" 2>/dev/null; then
-      git clone --depth 1 --branch "$BRANCH" "${PROXY}${REPO#https://}" "$DIR" || fail "克隆失败，请检查网络或仓库地址"
-    fi
+  log "克隆源码: $CODE_URL"
+  if ! git clone --depth 1 --branch "$BRANCH" "$CODE_URL" "$DIR" 2>/dev/null; then
+    log "克隆失败，尝试其他源"
+    git clone --depth 1 --branch "$BRANCH" "$REPO_HTTPS" "$DIR" 2>/dev/null       || git clone --depth 1 --branch "$BRANCH" "${PROXY_PREFIX}${REPO_HTTPS#https://}" "$DIR" 2>/dev/null       || fail "克隆失败，请检查网络或仓库地址"
   fi
 fi
 
-# 1.5 确保运行时 sandbox 存在（sandbox/ 不随仓库跟踪，由 sandbox-seed 初始化）
-if [ ! -f "$DIR/sandbox/index.mjs" ] && [ -d "$DIR/sandbox-seed" ]; then
-  mkdir -p "$DIR/sandbox"
-  cp -r "$DIR/sandbox-seed/." "$DIR/sandbox/"
-  log "已从 sandbox-seed 初始化运行副本 sandbox/"
+# 1.5 拉取最新插件作为沙箱运行副本（仓库不再包含插件本体）
+if [ ! -f "$DIR/sandbox/index.mjs" ]; then
+  log "拉取最新插件到 sandbox（GF-plugin-xjyl，$MODE_NAME）..."
+  # 有残留的半成品目录先挪开（不删除）
+  if [ -d "$DIR/sandbox" ] && [ -n "$(ls -A "$DIR/sandbox" 2>/dev/null)" ]; then
+    mv "$DIR/sandbox" "$DIR/.sandbox-old.$(date +%s)" 2>/dev/null || true
+  fi
+  if ! git clone --depth 1 "$PLUGIN_URL" "$DIR/sandbox" 2>/dev/null; then
+    git clone --depth 1 "$PLUGIN_HTTPS" "$DIR/sandbox" 2>/dev/null \
+      || git clone --depth 1 "${PROXY_PREFIX}${PLUGIN_HTTPS#https://}" "$DIR/sandbox" 2>/dev/null \
+      || log "警告：插件拉取失败，沙箱暂不可用（服务启动时会再次尝试拉取）"
+  fi
+  [ -f "$DIR/sandbox/index.mjs" ] && log "插件已就绪: $(node -p "require('$DIR/sandbox/package.json').version" 2>/dev/null || echo unknown)"
 fi
 
 [ -f "$DIR/server.js" ] || fail "源码不完整（缺 server.js），请检查仓库"

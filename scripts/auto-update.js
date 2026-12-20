@@ -41,7 +41,7 @@ const DEFAULT_CONFIG = {
   repoHttps: 'https://github.com/3671656786/xinjiaweb.git',
   proxyPrefix: 'https://gh-proxy.com/',
   branch: 'main',
-  codeDirs: ['public', 'routes', 'middleware', 'scripts', 'utils', 'db'],
+  codeDirs: ['public', 'routes', 'middleware', 'scripts', 'utils', 'db', 'sandbox-seed'],
   codeFiles: ['server.js', 'server-pm2.js', 'ecosystem.config.js', 'onekey.sh', 'onekey.bat',
     'install.sh', 'install.bat', 'package.json', 'package-lock.json',
     'nginx-sites-example.conf', 'update-config.json', 'LICENSE', 'README.md', 'DEPLOY.md', 'CHANGELOG.md'],

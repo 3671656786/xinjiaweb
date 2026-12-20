@@ -108,7 +108,7 @@
     return state;
   }
   function loadCloud() {
-    return fetch('/api/play/save?deviceId=' + encodeURIComponent(deviceId) + '&t=' + Date.now(),
+    return fetch('/api/play/save?deviceId=' + encodeURIComponent(deviceId) + '&peek=1&t=' + Date.now(),
       { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; });
   }

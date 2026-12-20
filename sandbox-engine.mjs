@@ -14,9 +14,11 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { pathToFileURL, fileURLToPath } from 'node:url';
 
-const SANDBOX_DIR = path.join(process.cwd(), 'sandbox');
+// 基于模块文件定位（不用 process.cwd()）：避免不同启动目录导致沙箱/存档路径漂移
+const SITE_ROOT = path.dirname(fileURLToPath(import.meta.url));
+const SANDBOX_DIR = path.join(SITE_ROOT, 'sandbox');
 const PLUGIN_ENTRY = path.join(SANDBOX_DIR, 'index.mjs');
 const CHANGELOG_ENTRY = path.join(SANDBOX_DIR, 'lib', 'content', 'changelog', 'index.mjs');
 const LICENSE_FILE = path.join(SANDBOX_DIR, 'LICENSE');

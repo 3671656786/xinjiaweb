@@ -506,22 +506,44 @@
   }
 
   /* ---------- 存档接口 ---------- */
+  var expiryAt = 0; // 存档过期时间戳（最后互动 + 72h），由服务端下发
+  function fmtRemain(ms) {
+    if (ms <= 0) return '0秒';
+    var s = Math.floor(ms / 1000);
+    var d = Math.floor(s / 86400); s -= d * 86400;
+    var h = Math.floor(s / 3600); s -= h * 3600;
+    var m = Math.floor(s / 60); s -= m * 60;
+    return (d > 0 ? d + '天' : '') + (d > 0 || h > 0 ? h + '时' : '') + m + '分' + s + '秒';
+  }
+  function paintExpire() {
+    var el = document.getElementById('pp-usage-expire');
+    if (!el) return;
+    if (!expiryAt) { el.textContent = ''; return; }
+    var left = expiryAt - Date.now();
+    el.textContent = left > 0 ? ('存档于 ' + fmtRemain(left) + ' 后过期') : '存档已过期';
+  }
   function refreshUsage() {
     if (!usageEl) return;
-    fetch('/api/play/save?deviceId=' + encodeURIComponent(deviceId) + '&t=' + Date.now(),
+    // peek=1：只看用量/过期时间，不续期（避免 15s 自动刷新把 72h 存档永久续命）
+    fetch('/api/play/save?deviceId=' + encodeURIComponent(deviceId) + '&peek=1&t=' + Date.now(),
       { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) {
-        if (!data || !data.ok) { usageEl.textContent = '服务器存档：0 B / 5 MB'; return; }
+        if (!data || !data.ok) { usageEl.textContent = '服务器存档：0 B / 5 MB'; expiryAt = 0; return; }
         var total = Number(data.bytes) || 0;
         var dBytes = Number(data.dataBytes) || 0;
         var cBytes = Number(data.chatBytes) || 0;
+        expiryAt = Number(data.expiresAt) || 0;
         var pct = Math.min(100, Math.round(total / LIMIT * 100));
         usageEl.innerHTML = '服务器存档：' + fmtBytes(total) + ' / 5 MB（' + pct + '%）' +
-          '<span class="pp-usage-detail">数据 ' + fmtBytes(dBytes) + ' · 聊天 ' + fmtBytes(cBytes) + '</span>';
+          '<span class="pp-usage-detail">数据 ' + fmtBytes(dBytes) + ' · 聊天 ' + fmtBytes(cBytes) + '</span>' +
+          '<span class="pp-usage-detail" id="pp-usage-expire"></span>';
+        paintExpire();
       })
       .catch(function () { usageEl.textContent = '服务器存档：读取失败'; });
   }
+  // 每秒刷新过期倒计时（本地计算，不发请求）
+  window.setInterval(paintExpire, 1000);
 
   deviceId = getDeviceId();
   codeEl.textContent = deviceId;
@@ -878,7 +900,7 @@
     if (closeBtn) closeBtn.addEventListener('click', function () { quickBox.setAttribute('hidden', ''); });
 
     // 云端恢复：合并本地与云端（去重、限 50）
-    fetch('/api/play/save?deviceId=' + encodeURIComponent(deviceId) + '&t=' + Date.now(),
+    fetch('/api/play/save?deviceId=' + encodeURIComponent(deviceId) + '&peek=1&t=' + Date.now(),
       { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) {

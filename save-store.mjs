@@ -12,8 +12,11 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const SAVE_ROOT = path.join(process.cwd(), '.cache', 'play-saves');
+// 基于模块文件定位（不用 process.cwd()）：避免不同启动目录导致存档路径漂移
+const SITE_ROOT = path.dirname(fileURLToPath(import.meta.url));
+const SAVE_ROOT = path.join(SITE_ROOT, '.cache', 'play-saves');
 const TTL_MS = 72 * 60 * 60 * 1000;
 const MAX_BYTES = 5 * 1024 * 1024;
 const DEVICE_RE = /^[A-Za-z0-9_-]{8,64}$/;
@@ -108,14 +111,16 @@ export function saveState(deviceId, state, opts) {
 }
 
 /** 读取存档（下载 = 互动，续期 48h） */
-export function loadState(deviceId) {
+export function loadState(deviceId, opts) {
   const dir = deviceDir(deviceId);
   if (!dir) return { ok: false, error: '设备码格式不正确' };
   const metaFile = path.join(dir, 'meta.json');
   const meta = safeReadJson(metaFile, null);
   const raw = safeReadJson(path.join(dir, 'state.json'), null);
   if (!meta || !raw) return { ok: false, error: '没有找到服务器存档' };
-  const fresh = touch(metaFile) || meta;
+  // peek=true：只看用量/过期时间，不续期（避免前端定时刷新把存档永久续命）
+  const peek = !!(opts && opts.peek);
+  const fresh = peek ? meta : (touch(metaFile) || meta);
   // 聊天记录独立文件：合并回 state 供前端无感读取；同时给出三档大小
   const chatFile = path.join(dir, 'chat.json');
   const chat = fs.existsSync(chatFile) ? safeReadJson(chatFile, undefined) : undefined;
@@ -123,11 +128,14 @@ export function loadState(deviceId) {
   if (chat !== undefined) merged[CHAT_KEY] = chat;
   const dataBytes = Number(fresh.bytes) || 0;
   const chatBytes = Number(fresh.chatBytes) || 0;
+  const lastActiveAt = Number(fresh.lastActiveAt) || 0;
   return {
     ok: true,
     state: merged,
     savedAt: Number(fresh.savedAt) || 0,
-    lastActiveAt: Number(fresh.lastActiveAt) || 0,
+    lastActiveAt,
+    // 过期时间：最后互动 + 72h（前端据此倒计时，精确到秒）
+    expiresAt: lastActiveAt ? lastActiveAt + TTL_MS : 0,
     manualUpload: !!fresh.manualUpload,
     autoSync: !!fresh.autoSync,
     expired: false,

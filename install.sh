@@ -22,6 +22,14 @@ log "目标目录: $DIR"
 # 1. 克隆或更新源码（保留已有 .env/.cache/sandbox/node_modules）
 if [ -d "$DIR/.git" ]; then
   log "检测到已有仓库，执行 git pull（仅源码）"
+  # 旧仓库迁移：sandbox 曾随 git 跟踪，但线上「更新体验插件」会修改它导致 pull 冲突。
+  # 新版改为 sandbox-seed（种子随仓库）+ sandbox/（运行时目录，已 gitignore）。
+  # 这里先清掉旧 sandbox 的本地改动，pull 成功后再从种子重建运行副本。
+  if [ -n "$(git -C "$DIR" ls-files sandbox 2>/dev/null | head -1)" ]; then
+    log "清理旧版 sandbox 本地改动（运行时副本，稍后从 sandbox-seed 重建）"
+    git -C "$DIR" checkout -- sandbox/ 2>/dev/null || true
+    git -C "$DIR" clean -fd sandbox/ 2>/dev/null || true
+  fi
   git -C "$DIR" pull --ff-only || log "pull 失败，保留现有代码继续"
 else
   # 目录存在但非空（如上次失败残留）→ 改名让位，不删除
@@ -39,6 +47,13 @@ else
       git clone --depth 1 --branch "$BRANCH" "${PROXY}${REPO#https://}" "$DIR" || fail "克隆失败，请检查网络或仓库地址"
     fi
   fi
+fi
+
+# 1.5 确保运行时 sandbox 存在（sandbox/ 不随仓库跟踪，由 sandbox-seed 初始化）
+if [ ! -f "$DIR/sandbox/index.mjs" ] && [ -d "$DIR/sandbox-seed" ]; then
+  mkdir -p "$DIR/sandbox"
+  cp -r "$DIR/sandbox-seed/." "$DIR/sandbox/"
+  log "已从 sandbox-seed 初始化运行副本 sandbox/"
 fi
 
 [ -f "$DIR/server.js" ] || fail "源码不完整（缺 server.js），请检查仓库"

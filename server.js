@@ -374,6 +374,16 @@ import(pathToFileURL(path.join(__dirname, 'save-crypto.mjs')).href)
   .catch(function () { logEvent('savecrypto_unavailable'); });
 const PLUGIN_SOURCE = path.join(__dirname, '..', '..', 'plugins', 'GF-plugin-xjyl');
 const SANDBOX_DIR = path.join(__dirname, 'sandbox');
+const SANDBOX_SEED = path.join(__dirname, 'sandbox-seed');
+// sandbox 是运行时目录（会被"更新体验插件"修改），不随 git 跟踪；
+// 若不存在/为空，首次启动从随仓库的 sandbox-seed 初始化一份
+try {
+  if (!fs.existsSync(path.join(SANDBOX_DIR, 'index.mjs')) && fs.existsSync(SANDBOX_SEED)) {
+    fs.mkdirSync(SANDBOX_DIR, { recursive: true });
+    fs.cpSync(SANDBOX_SEED, SANDBOX_DIR, { recursive: true });
+    logEvent('sandbox_seeded');
+  }
+} catch (_) { /* 初始化失败不阻塞启动，沙箱会自行报不可用 */ }
 
 // 每 1 分钟检查源插件是否有新版本，有则自动同步副本并热重载
 async function autoUpdateSandbox() {
@@ -469,7 +479,8 @@ app.post('/api/play', express.json({ limit: '2mb' }), async function (req, res) 
 app.get('/api/play/save', function (req, res) {
   if (!saveStore) return res.status(503).type('json').send(JSON.stringify({ error: '存档暂不可用' }));
   const deviceId = String(req.query.deviceId || '');
-  const result = saveStore.loadState(deviceId);
+  const peek = req.query.peek === '1' || req.query.peek === 'true';
+  const result = saveStore.loadState(deviceId, { peek });
   if (!result.ok) return res.status(404).type('json').send(JSON.stringify({ error: result.error }));
   // 用量需实时：禁止浏览器/代理缓存，否则发消息后刷新读到旧值
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');

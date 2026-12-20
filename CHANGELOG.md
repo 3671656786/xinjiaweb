@@ -1,3 +1,13 @@
+## v1.2.2
+- 修复sandbox冲突与存档路径/过期倒计时
+
+## v1.2.2
+- 修复线上「更新体验插件」后 git pull 冲突：sandbox 运行时目录不再随 git 跟踪，改为 sandbox-seed（种子随仓库）+ sandbox/（.gitignore）；install.sh 自动清理旧结构并在 pull/clone 后从种子重建运行副本；server.js 启动时若 sandbox 缺失自动从 sandbox-seed 初始化。
+- 修复更新/重启后「服务器存档丢失」：存档与沙箱路径改用模块文件定位（不再依赖 process.cwd()），任意启动目录都能找到 .cache/play-saves 与 sandbox。
+- 体验页新增「存档还有 X 天 X 时 X 分 X 秒过期」倒计时（精确到秒）；服务端下发 expiresAt。
+- 查看类接口（用量/恢复/快捷命令）加 peek=1 不再续期，仅聊天/上传/删除算互动，避免自动刷新把 72 小时存档永久续命。
+- 自动更新 codeDirs 加入 sandbox-seed，种子随版本更新。
+
 ## v1.2.1
 - 蓝色指令按钮/更新任务独立/管理面板重启
 

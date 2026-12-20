@@ -112,6 +112,7 @@
   height: 100%;
   max-height: none;
   overflow-y: auto;
+  overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
   display: flex;
@@ -413,16 +414,98 @@
 .qq-info-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .qq-info-actions .pp-btn { flex: 1 1 46%; min-height: 40px; font-size: 12px; }
 
-/* 快捷命令条 */
-.qq-quick { flex: 0 0 auto; padding: 8px 12px; border-top: 1px solid var(--c-line-soft); background: var(--c-primary-50); }
-.qq-quick-head { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--c-primary-800); }
-.qq-quick-add, .qq-quick-close { min-height: 32px; padding: 0 8px; border: 1px solid var(--c-line-strong); border-radius: 6px; background: var(--c-surface); color: var(--c-ink-700); font: 500 11px var(--font-sans); cursor: pointer; }
-.qq-quick-close { margin-left: auto; }
-.qq-quick-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; max-height: 96px; overflow-y: auto; }
-.qq-quick-chip { min-height: 32px; padding: 0 10px; border: 1px solid var(--c-primary-200); border-radius: 999px; background: var(--c-surface); color: var(--c-primary-800); font: 500 12px var(--font-sans); cursor: pointer; }
-.qq-quick-chip:hover { background: var(--c-primary-100); }
-.qq-quick-del { margin-left: 4px; color: var(--c-error); }
-.qq-quick-tip { margin: 6px 0 0; font-size: 11px; color: var(--c-ink-500); }
+/* 快捷命令条：蓝色强调（与指令按钮同色系），局部变量避免影响全站主题 */
+.qq-quick {
+  --qc-blue: #1D5FA8;
+  --qc-blue-strong: #164A85;
+  --qc-blue-soft: #E8F1FB;
+  --qc-blue-softer: #F4F8FD;
+  --qc-blue-border: #C7DBF1;
+  flex: 0 0 auto;
+  min-width: 0;
+  padding: 10px 12px 9px;
+  border-top: 1px solid var(--c-line-soft);
+  background: var(--qc-blue-softer);
+}
+.qq-quick-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.qq-quick-title {
+  flex: 0 0 auto;
+  margin-right: 2px;
+  color: var(--qc-blue); /* 标题文字保持蓝色 */
+  font: 700 13px/1.4 var(--font-sans);
+  letter-spacing: .02em;
+}
+.qq-quick-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 12px 0 9px;
+  border: 1px solid var(--qc-blue-border);
+  border-radius: 999px;
+  background: var(--c-surface);
+  color: var(--qc-blue);
+  font: 600 12px/1 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+.qq-quick-add svg { width: 14px; height: 14px; flex: 0 0 14px; }
+.qq-quick-add:hover:not(:disabled) { background: var(--qc-blue-soft); border-color: var(--qc-blue); }
+.qq-quick-add:active:not(:disabled) { background: #DCEBFB; border-color: var(--qc-blue-strong); color: var(--qc-blue-strong); }
+.qq-quick-add:focus-visible { outline: 2px solid var(--qc-blue); outline-offset: 2px; }
+.qq-quick-add:disabled { border-color: var(--c-line); background: var(--c-surface-muted); color: var(--c-ink-400); cursor: not-allowed; }
+.qq-quick-close {
+  margin-left: auto;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--c-ink-500);
+  font: 500 13px/1 var(--font-sans);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+.qq-quick-close:hover { background: var(--c-surface); border-color: var(--c-line); color: var(--c-ink-800); }
+.qq-quick-close:active { background: var(--c-primary-100); }
+.qq-quick-close:focus-visible { outline: 2px solid var(--qc-blue); outline-offset: 2px; }
+.qq-quick-msg { margin: 6px 0 0; font: 500 12px/1.5 var(--font-sans); color: var(--qc-blue); }
+.qq-quick-msg:empty { display: none; }
+.qq-quick-msg[data-state="ok"] { color: var(--c-success); }
+.qq-quick-msg[data-state="warn"] { color: var(--c-warning); }
+.qq-quick-msg[data-state="bad"] { color: var(--c-error); }
+.qq-quick-list { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 6px; margin-top: 8px; max-height: 96px; min-width: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; }
+.qq-quick-list:empty { display: none; }
+.qq-quick-item { display: inline-flex; align-items: stretch; max-width: 100%; min-width: 0; border: 1px solid var(--qc-blue-border); border-radius: 999px; background: var(--c-surface); overflow: hidden; transition: border-color var(--dur-fast) ease, background var(--dur-fast) ease; }
+.qq-quick-item:hover { border-color: #9CC3EA; background: var(--qc-blue-softer); }
+.qq-quick-chip { min-width: 0; max-width: 100%; min-height: 32px; padding: 0 6px 0 12px; border: 0; background: transparent; color: var(--c-ink-800); font: 500 12px/1.4 var(--font-sans); text-align: left; white-space: normal; overflow-wrap: anywhere; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.qq-quick-chip:hover { color: var(--qc-blue); }
+.qq-quick-chip:focus-visible { outline: 2px solid var(--qc-blue); outline-offset: -2px; border-radius: 999px 0 0 999px; }
+.qq-quick-del { flex: 0 0 auto; width: 30px; min-height: 32px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-left: 1px solid var(--c-line-soft); background: transparent; color: var(--c-ink-400); font: 500 11px/1 var(--font-sans); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background var(--dur-fast) ease, color var(--dur-fast) ease; }
+.qq-quick-del:hover { background: #FEF0ED; color: var(--c-error); }
+.qq-quick-del:active { background: #FCE3DE; }
+.qq-quick-del:focus-visible { outline: 2px solid var(--c-error); outline-offset: -2px; }
+.qq-quick-tip { margin: 6px 0 0; font: 400 11px/1.5 var(--font-sans); color: var(--c-ink-500); }
+@media (pointer: coarse) {
+  .qq-quick-add, .qq-quick-close { min-height: 38px; }
+  .qq-quick-close { height: 38px; }
+  .qq-quick-chip, .qq-quick-del { min-height: 38px; }
+}
 
 /* 全屏体验：隐藏页头、规则区，三栏铺满视口 */
 .pp-page.pp-fullscreen { height: 100dvh; overflow: hidden; }
@@ -445,11 +528,11 @@
 @media (min-width: 768px) { .pp-usage-detail { font-size: 12px; } }
 
 /* QQ 专属：bot 消息底部操作栏（回复/复制），仿 QQ 客户端链接样式 */
-.pp-msg-actions { flex: 0 0 100%; display: flex; gap: 12px; margin: 2px 0 0 46px; align-items: center; }
+.pp-msg-actions { flex: 0 0 auto; width: calc(100% - 46px); display: flex; flex-wrap: wrap; gap: 12px; margin: 2px 0 0 46px; align-items: center; }
 .pp-msg-act { display: inline-flex; align-items: center; gap: 3px; min-height: 26px; padding: 2px 4px; border: 0; background: transparent; color: var(--c-ink-500); font: 400 11px/1.4 var(--font-sans); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .pp-msg-act:hover, .pp-msg-act:focus-visible { color: var(--c-primary-700); }
 .pp-msg-act-sep { color: var(--c-line-strong); font-size: 11px; }
-@media (max-width: 480px) { .pp-msg-actions { margin-left: 40px; gap: 14px; } .pp-msg-act { min-height: 32px; } }
+@media (max-width: 480px) { .pp-msg-actions { width: calc(100% - 38px); margin-left: 38px; gap: 14px; } .pp-msg-act { min-height: 32px; } }
 
 /* 单对话模式：隐藏会话列表侧栏，聊天区铺满 */
 @media (min-width: 900px) {
@@ -466,11 +549,11 @@
 .pp-load-older-btn:hover { background: var(--c-primary-50); }
 
 /* QQ 键盘按钮（消息底部，来自插件 keyboard 字段，非正文内联） */
-.pp-kb { flex: 0 0 100%; display: flex; flex-direction: column; gap: 6px; margin: 4px 0 2px 46px; }
+.pp-kb { flex: 0 0 auto; width: calc(100% - 46px); min-width: 0; display: flex; flex-direction: column; gap: 6px; margin: 4px 0 2px 46px; }
 .pp-kb-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .pp-kb-btn { min-height: 32px; padding: 4px 12px; border: 1px solid var(--c-line-strong); border-radius: 6px; background: var(--c-surface); color: var(--c-ink-800); font: 600 13px/1.4 var(--font-sans); cursor: pointer; white-space: normal; overflow-wrap: anywhere; max-width: 100%; text-align: left; -webkit-tap-highlight-color: transparent; }
 .pp-kb-btn.is-primary { border-color: var(--c-primary-300); color: var(--c-primary-700); }
 .pp-kb-btn:hover { background: var(--c-primary-50); }
 .pp-kb-btn:active { background: var(--c-primary-100); }
 @media (pointer: coarse) { .pp-kb-btn { min-height: 44px; } }
-@media (max-width: 480px) { .pp-kb { margin-left: 40px; } }
+@media (max-width: 480px) { .pp-kb { width: calc(100% - 38px); margin-left: 38px; } }

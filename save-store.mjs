@@ -22,6 +22,9 @@ const MAX_BYTES = 5 * 1024 * 1024;
 const DEVICE_RE = /^[A-Za-z0-9_-]{8,64}$/;
 // 聊天记录物理分离：玩法存档 state.json 与聊天记录 chat.json 分开存放
 const CHAT_KEY = 'xjyl/聊天记录.json';
+// 快捷命令与玩法数据同文件：写在 state.json 的该键下
+const QUICK_KEY = 'xjyl/快捷命令.json';
+const QUICK_MAX = 50;
 
 function deviceDir(deviceId) {
   if (!DEVICE_RE.test(String(deviceId || ''))) return null;
@@ -64,6 +67,12 @@ export function saveState(deviceId, state, opts) {
   const chatPart = state[CHAT_KEY];
   const gameState = Object.assign({}, state);
   delete gameState[CHAT_KEY];
+  // 快捷命令与玩法数据同存 state.json：本次快照没带快捷命令时，保留文件里已有的，避免被聊天结果覆盖丢失
+  const stateFile = path.join(dir, 'state.json');
+  if (gameState[QUICK_KEY] === undefined) {
+    const prevState = safeReadJson(stateFile, null);
+    if (prevState && prevState[QUICK_KEY] !== undefined) gameState[QUICK_KEY] = prevState[QUICK_KEY];
+  }
   const payload = JSON.stringify(gameState);
   const bytes = Buffer.byteLength(payload, 'utf8');
   const chatPayload = chatPart === undefined ? '' : JSON.stringify(chatPart);
@@ -100,7 +109,7 @@ export function saveState(deviceId, state, opts) {
       hasChat: !!(o.hasChat || prev.hasChat)
     };
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, 'state.json'), payload);
+    fs.writeFileSync(stateFile, payload);
     // 聊天记录独立文件：本次未带聊天 key 时保留原有 chat.json（避免聊天云存关闭时误删）
     if (chatPart !== undefined) fs.writeFileSync(path.join(dir, 'chat.json'), chatPayload);
     fs.writeFileSync(metaFile, JSON.stringify(meta));
@@ -199,6 +208,54 @@ export function deleteState(deviceId, scope) {
     return { ok: false, error: '删除后写回失败' };
   }
   return { ok: true, scope, removed, bytes: Number(safeReadJson(metaFile, {}).bytes) || 0 };
+}
+
+/**
+ * 单独保存快捷命令：合并写入同一份 state.json（与玩法数据同文件）。
+ * 不覆盖玩法数据，也不改 manualUpload / autoSync 标记；修改即视为互动，续期 72h。
+ */
+export function saveQuick(deviceId, quicks) {
+  const dir = deviceDir(deviceId);
+  if (!dir) return { ok: false, error: '设备码格式不正确' };
+  if (!Array.isArray(quicks)) return { ok: false, error: '快捷命令格式不正确' };
+  const list = [];
+  for (const q of quicks) {
+    if (typeof q !== 'string') continue;
+    const v = q.trim().slice(0, 200);
+    if (v && list.indexOf(v) === -1 && list.length < QUICK_MAX) list.push(v);
+  }
+  try {
+    ensureRoot();
+    fs.mkdirSync(dir, { recursive: true });
+    const stateFile = path.join(dir, 'state.json');
+    const state = safeReadJson(stateFile, null);
+    const next = state && typeof state === 'object' && !Array.isArray(state) ? Object.assign({}, state) : {};
+    next[QUICK_KEY] = { [deviceId]: list };
+    const payload = JSON.stringify(next);
+    const bytes = Buffer.byteLength(payload, 'utf8');
+    if (bytes > MAX_BYTES) {
+      return { ok: false, error: '玩法存档超过 5MB，请在下方删除部分数据后再试', bytes, maxBytes: MAX_BYTES };
+    }
+    const metaFile = path.join(dir, 'meta.json');
+    const prev = safeReadJson(metaFile, null) || {};
+    const now = Date.now();
+    fs.writeFileSync(stateFile, payload);
+    const meta = {
+      deviceId,
+      savedAt: now,
+      lastActiveAt: now,
+      createdAt: Number(prev.createdAt) || now,
+      bytes,
+      chatBytes: Number(prev.chatBytes) || 0,
+      manualUpload: prev.manualUpload || false,
+      autoSync: prev.autoSync !== undefined ? !!prev.autoSync : true,
+      hasChat: !!prev.hasChat
+    };
+    fs.writeFileSync(metaFile, JSON.stringify(meta));
+    return { ok: true, bytes, quicks: list };
+  } catch (_) {
+    return { ok: false, error: '快捷命令写入失败' };
+  }
 }
 
 /** 用户手动开启/关闭同步（手动上传的存档专用） */

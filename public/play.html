@@ -60,10 +60,14 @@
         <!-- 快捷命令条 -->
         <div class="qq-quick" id="qq-quick" hidden>
           <div class="qq-quick-head">
-            <strong>快捷命令</strong>
-            <button type="button" class="qq-quick-add" id="qq-quick-add" aria-label="添加当前输入为快捷命令">+ 添加当前输入</button>
-            <button type="button" class="qq-quick-close" id="qq-quick-close" aria-label="收起快捷命令">✕</button>
+            <strong class="qq-quick-title">快捷命令</strong>
+            <button type="button" class="qq-quick-add" id="qq-quick-add" aria-label="添加当前输入为快捷命令" title="把输入框里的指令存为快捷命令">
+              <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+              <span>添加当前输入</span>
+            </button>
+            <button type="button" class="qq-quick-close" id="qq-quick-close" aria-label="收起快捷命令" title="收起">✕</button>
           </div>
+          <p class="qq-quick-msg" id="qq-quick-msg" role="status" aria-live="polite"></p>
           <div class="qq-quick-list" id="qq-quick-list"></div>
           <p class="qq-quick-tip" id="qq-quick-tip">最多 50 个；点击即填入输入框，支持云端保存（按设备码）。</p>
         </div>

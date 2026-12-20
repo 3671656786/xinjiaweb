@@ -930,53 +930,89 @@
       fullBtn.querySelector('span').textContent = on ? '退出' : '全屏';
     });
 
-    // 快捷命令：本地 + 云端（复用存档 state 的 quick 字段）
+    // 快捷命令：本地 + 云端（与玩法数据同存 state.json 的 xjyl/快捷命令.json 键）
+    var QUICK_STATE_KEY = 'xjyl/快捷命令.json';
     var quicks = [];
     try {
       var raw = JSON.parse(localStorage.getItem(QUICK_KEY) || '[]');
       if (Array.isArray(raw)) quicks = raw.filter(function (x) { return typeof x === 'string'; }).slice(0, QUICK_MAX);
     } catch (_) {}
 
+    var addBtn = document.getElementById('qq-quick-add');
+    var closeBtn = document.getElementById('qq-quick-close');
+    var qmsg = document.getElementById('qq-quick-msg');
+    var qmsgTimer = 0;
+
     function persistLocal() { try { localStorage.setItem(QUICK_KEY, JSON.stringify(quicks)); } catch (_) {} }
+    // 只提交快捷命令列表：服务端合并写入同一份 state.json，不覆盖玩法数据、不改上传/同步标记
     function persistCloud() {
-      if (!readAutoSync()) return;
       var st = readState();
-      st['xjyl/快捷命令.json'] = { [deviceId]: quicks.slice() };
+      st[QUICK_STATE_KEY] = { [deviceId]: quicks.slice() };
       writeState(st);
-      fetch('/api/play/save', {
+      fetch('/api/play/save/quick', {
         method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-        body: safeStringify({ deviceId: deviceId, state: st })
-      }).catch(function () {});
+        body: safeStringify({ deviceId: deviceId, quicks: quicks.slice() })
+      }).then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) { if (d && d.ok) refreshUsage(); })
+        .catch(function () {});
+    }
+    function quickMsg(text, state) {
+      saveAnnounce(text);
+      if (!qmsg) return;
+      window.clearTimeout(qmsgTimer);
+      qmsg.textContent = text || '';
+      if (text) {
+        qmsg.setAttribute('data-state', state || 'info');
+        qmsgTimer = window.setTimeout(function () {
+          qmsg.textContent = '';
+          qmsg.removeAttribute('data-state');
+        }, 4000);
+      } else qmsg.removeAttribute('data-state');
+    }
+    function syncQuickAdd() {
+      if (!addBtn) return;
+      var full = quicks.length >= QUICK_MAX;
+      addBtn.disabled = full;
+      addBtn.title = full ? '快捷命令已达上限（' + QUICK_MAX + ' 个）' : '把输入框里的指令存为快捷命令';
     }
     function renderQuick() {
       quickList.textContent = '';
       quicks.forEach(function (cmd, i) {
+        var item = document.createElement('span');
+        item.className = 'qq-quick-item';
         var chip = document.createElement('button');
         chip.type = 'button'; chip.className = 'qq-quick-chip'; chip.textContent = cmd;
-        chip.title = '点击填入：' + cmd;
+        chip.title = '点击填入输入框：' + cmd;
+        chip.setAttribute('aria-label', '填入快捷命令：' + cmd);
         chip.addEventListener('click', function () {
           input.value = cmd; input.focus();
-          saveAnnounce('已填入快捷命令：' + cmd);
+          quickMsg('已填入快捷命令：' + cmd, 'ok');
         });
-        var del = document.createElement('span');
-        del.className = 'qq-quick-del'; del.textContent = '✕'; del.setAttribute('role', 'button');
-        del.setAttribute('aria-label', '删除快捷命令');
+        var del = document.createElement('button');
+        del.type = 'button'; del.className = 'qq-quick-del'; del.textContent = '✕';
+        del.title = '删除快捷命令';
+        del.setAttribute('aria-label', '删除快捷命令：' + cmd);
         del.addEventListener('click', function (e) {
-          e.stopPropagation(); quicks.splice(i, 1); persistLocal(); persistCloud(); renderQuick();
+          e.stopPropagation();
+          quicks.splice(i, 1); persistLocal(); persistCloud(); renderQuick();
+          quickMsg('已删除快捷命令：' + cmd, 'ok');
         });
-        chip.appendChild(del);
-        quickList.appendChild(chip);
+        item.appendChild(chip);
+        item.appendChild(del);
+        quickList.appendChild(item);
       });
       var tip = document.getElementById('qq-quick-tip');
-      if (tip) tip.textContent = quicks.length + '/' + QUICK_MAX + ' 个；点击即填入输入框，支持云端保存（按设备码）。';
+      if (tip) tip.textContent = quicks.length + '/' + QUICK_MAX + ' 个 · 点击即填入输入框 · 支持云端保存（按设备码）';
+      syncQuickAdd();
     }
     function addQuick() {
       var v = String(input.value || '').trim();
-      if (!v) { saveAnnounce('请先在输入框输入命令'); return; }
-      if (quicks.indexOf(v) > -1) { saveAnnounce('该命令已存在'); return; }
-      if (quicks.length >= QUICK_MAX) { saveAnnounce('快捷命令最多 ' + QUICK_MAX + ' 个'); return; }
+      if (!v) { quickMsg('请先在输入框输入命令', 'bad'); input.focus(); return; }
+      if (quicks.indexOf(v) > -1) { quickMsg('该命令已存在：' + v, 'warn'); return; }
+      if (quicks.length >= QUICK_MAX) { quickMsg('快捷命令最多 ' + QUICK_MAX + ' 个', 'warn'); return; }
       quicks.push(v); persistLocal(); persistCloud(); renderQuick();
-      saveAnnounce('已添加快捷命令：' + v);
+      quickMsg('已添加快捷命令：' + v, 'ok');
+      input.focus();
     }
 
     var toggleBtn = document.getElementById('qq-quick-toggle');
@@ -984,17 +1020,15 @@
       if (quickBox.hasAttribute('hidden')) { quickBox.removeAttribute('hidden'); renderQuick(); }
       else quickBox.setAttribute('hidden', '');
     });
-    var addBtn = document.getElementById('qq-quick-add');
     if (addBtn) addBtn.addEventListener('click', addQuick);
-    var closeBtn = document.getElementById('qq-quick-close');
-    if (closeBtn) closeBtn.addEventListener('click', function () { quickBox.setAttribute('hidden', ''); });
+    if (closeBtn) closeBtn.addEventListener('click', function () { quickBox.setAttribute('hidden', ''); if (toggleBtn) toggleBtn.focus(); });
 
     // 云端恢复：合并本地与云端（去重、限 50）
     fetch('/api/play/save?deviceId=' + encodeURIComponent(deviceId) + '&peek=1&t=' + Date.now(),
       { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) {
-        var cloud = data && data.ok && data.state && data.state['xjyl/快捷命令.json'];
+        var cloud = data && data.ok && data.state && data.state[QUICK_STATE_KEY];
         if (!cloud || typeof cloud !== 'object') return;
         var list = cloud[deviceId];
         if (!Array.isArray(list)) return;

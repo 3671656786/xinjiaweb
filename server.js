@@ -546,6 +546,16 @@ app.post('/api/play/save', express.json({ limit: '2mb' }), function (req, res) {
   res.type('json').send(JSON.stringify(result));
 });
 
+// 快捷命令：合并写进同一份存档 state.json（与玩法数据同文件），不覆盖玩法、不改同步标记
+app.post('/api/play/save/quick', express.json({ limit: '64kb' }), function (req, res) {
+  if (!saveStore) return res.status(503).type('json').send(JSON.stringify({ error: '存档暂不可用' }));
+  const deviceId = req.body && typeof req.body.deviceId === 'string' ? req.body.deviceId : '';
+  const result = saveStore.saveQuick(deviceId, req.body && req.body.quicks);
+  if (!result.ok) return res.status(400).type('json').send(JSON.stringify(result));
+  logEvent('save_quick');
+  res.type('json').send(JSON.stringify(result));
+});
+
 // 手动上传存档的同步开关：开启后聊天状态才会写回服务器
 app.post('/api/play/save/sync', express.json({ limit: '4kb' }), function (req, res) {
   if (!saveStore) return res.status(503).type('json').send(JSON.stringify({ error: '存档暂不可用' }));
